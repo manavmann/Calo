@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseCanvasFeed } from "./canvas-feed.js";
+import { parseCanvasFeed } from "./canvas-feed.ts";
 
 // Written to match what Canvas's serializer (canvas-lms
 // CalendarEvent::IcalEvent#to_ics, via the icalendar-ruby gem) emits: its

@@ -1,6 +1,6 @@
 // Public API of @calo/core. Modules are re-exported here as they land.
-export type { CaloEvent } from "./event.js";
-export type { PlannerItem } from "./canvas.js";
+export type { CaloEvent } from "./event.ts";
+export type { PlannerItem } from "./canvas.ts";
 export {
   CANVAS_ORIGIN,
   CanvasError,
@@ -9,10 +9,10 @@ export {
   fetchPlannerItems,
   normalizePlannerItems,
   verifyCanvasToken,
-} from "./canvas.js";
-export { generateIcs } from "./ics.js";
-export { parseCanvasFeed } from "./canvas-feed.js";
-export type { GoogleClient } from "./google.js";
+} from "./canvas.ts";
+export { generateIcs } from "./ics.ts";
+export { parseCanvasFeed } from "./canvas-feed.ts";
+export type { GoogleClient } from "./google.ts";
 export {
   createGoogleCalendar,
   deleteGoogleCalendar,
@@ -25,4 +25,4 @@ export {
   refreshGoogleAccessToken,
   revokeGoogleToken,
   upsertGoogleEvent,
-} from "./google.js";
+} from "./google.ts";

@@ -1,4 +1,4 @@
-import type { CaloEvent } from "./event.js";
+import type { CaloEvent } from "./event.ts";
 
 // UIDs are "event-" + the Canvas record's class, dashed, + its id. Checkpoints
 // ("sub-assignment") and anything else are skipped, like the planner types

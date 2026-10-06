@@ -1,4 +1,4 @@
-import type { CaloEvent } from "./event.js";
+import type { CaloEvent } from "./event.ts";
 
 // The only Canvas we talk to. It's a constant, not a parameter, so a token
 // can't be sent to another host by passing the wrong URL.

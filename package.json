@@ -5,8 +5,7 @@
   "scripts": {
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
-    "clean": "pnpm -r run clean"
+    "test": "pnpm -r run test"
   },
   "engines": {
     "node": ">=24"
