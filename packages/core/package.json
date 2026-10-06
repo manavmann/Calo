@@ -5,16 +5,11 @@
   "description": "Normalized event model, Canvas client + normalizer, ICS parse/generate, Google Calendar sink.",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+    ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "24.13.6",

@@ -1,8 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
+    // Consumed from source: Node runs it directly in the API, and the
+    // extension and web app bundle it. Imports name the real .ts file and
+    // only syntax Node can strip is allowed, as in apps/api.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "types": ["node"]
   },
   "include": ["src"]

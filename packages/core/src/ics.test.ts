@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CaloEvent } from "./event.js";
-import { generateIcs } from "./ics.js";
+import type { CaloEvent } from "./event.ts";
+import { generateIcs } from "./ics.ts";
 
 const now = new Date("2026-09-24T17:00:00Z");
 

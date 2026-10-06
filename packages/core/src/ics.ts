@@ -1,4 +1,4 @@
-import { allDayDate, displayTitle, type CaloEvent } from "./event.js";
+import { allDayDate, displayTitle, type CaloEvent } from "./event.ts";
 
 const utf8 = new TextEncoder();
 

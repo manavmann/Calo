@@ -1,14 +1,6 @@
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      // Core's source rather than its built dist/, so these tests can't pass
-      // or fail on a build that's out of date.
-      "@calo/core": fileURLToPath(new URL("../../packages/core/src/index.ts", import.meta.url)),
-    },
-  },
   test: {
     // Set here instead of read from .env, so tests can't reach the dev
     // database or use a real key or OAuth client. The Google values are never

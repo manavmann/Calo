@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CaloEvent } from "./event.js";
+import type { CaloEvent } from "./event.ts";
 import {
   createGoogleCalendar,
   deleteGoogleEvent,
@@ -9,7 +9,7 @@ import {
   toGoogleEvent,
   upsertGoogleEvent,
   type GoogleClient,
-} from "./google.js";
+} from "./google.ts";
 
 const deadline: CaloEvent = {
   id: "assignment-1204417",

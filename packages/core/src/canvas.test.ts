@@ -7,7 +7,7 @@ import {
   normalizePlannerItems,
   verifyCanvasToken,
   type PlannerItem,
-} from "./canvas.js";
+} from "./canvas.ts";
 
 // A real /api/v1/planner/items response from canvas.sfu.ca, cut down to a few
 // items of each type. The student's name, user id, and the signed tokens on

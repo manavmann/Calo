@@ -1,4 +1,4 @@
-import { allDayDate, displayTitle, type CaloEvent } from "./event.js";
+import { allDayDate, displayTitle, type CaloEvent } from "./event.ts";
 
 // Constants, like CANVAS_ORIGIN in canvas.ts, so Google tokens can only ever
 // be sent to Google.
