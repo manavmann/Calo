@@ -19,7 +19,9 @@ import { requireSession } from "./session.ts";
 
 // Mounted at /api/google. Connecting is a round trip through Google: /connect
 // sends the student to Google's consent screen, and Google sends them back to
-// /callback with a code that Calo trades for a refresh token.
+// /callback with a code that Calo trades for a refresh token. /callback then
+// sends them on to the web app's Google Calendar page, with ?connected or an
+// ?error= code that the page explains.
 export const googleConnection = new Hono<{ Variables: { user: User } }>();
 
 googleConnection.use(requireSession);
@@ -67,12 +69,12 @@ googleConnection.get("/callback", async (c) => {
   // reverse: a code stolen from the victim is useless without the verifier
   // from the victim's cookie.
   if (!state || !verifier || c.req.query("state") !== state) {
-    return c.text("This link has expired. Start connecting Google Calendar again.", 400);
+    return c.redirect("/google?error=expired");
   }
   // No code when the student clicked Cancel (Google sends error=access_denied).
   const code = c.req.query("code");
   if (!code) {
-    return c.text("Google Calendar wasn't connected.", 400);
+    return c.redirect("/google?error=cancelled");
   }
 
   let granted;
@@ -80,15 +82,12 @@ googleConnection.get("/callback", async (c) => {
     granted = await exchangeGoogleCode(googleClient, code, verifier);
   } catch (err) {
     if (!(err instanceof GoogleError)) throw err;
-    return c.text("Google returned an error. Try connecting again.", 502);
+    return c.redirect("/google?error=google");
   }
   // Google lets people untick permissions on the consent screen. Without this
   // one, every push would fail.
   if (!granted.scopes.includes(GOOGLE_SCOPE)) {
-    return c.text(
-      "Calo needs permission to manage its own calendar. Connect again and leave it ticked.",
-      400,
-    );
+    return c.redirect("/google?error=permission");
   }
 
   const userId = c.get("user").id;
@@ -102,8 +101,7 @@ googleConnection.get("/callback", async (c) => {
       // one, the next push finds it missing and makes a new calendar.
       set: { refreshToken, revokedAt: null, connectedAt: sql`now()` },
     });
-  // Until there's a dashboard to send the student back to.
-  return c.text("Google Calendar connected. Its Calo calendar fills in on the next sync.");
+  return c.redirect("/google?connected");
 });
 
 // Removes the Calo calendar from the student's Google account and revokes the

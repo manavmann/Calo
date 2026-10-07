@@ -45,6 +45,12 @@ async function startConnecting() {
   return { consentUrl, state: consentUrl.searchParams.get("state")!, oauthCookie };
 }
 
+/** Where /callback sends the student: the web app's Google page, with how it went. */
+function landing(res: Response): string | null {
+  expect(res.status).toBe(302);
+  return res.headers.get("location");
+}
+
 // Google sending the student back.
 function callback(query: Record<string, string>, oauthCookie?: string) {
   return app.request(`/api/google/callback?${new URLSearchParams(query)}`, {
@@ -68,7 +74,9 @@ describe("connecting Google Calendar", () => {
       createHash("sha256").update(verifier).digest("base64url"),
     );
 
-    expect((await callback({ state, code: "auth-code" }, oauthCookie)).status).toBe(200);
+    expect(landing(await callback({ state, code: "auth-code" }, oauthCookie))).toBe(
+      "/google?connected",
+    );
     expect(network.googleRequests()).toMatchObject([
       {
         url: GOOGLE_TOKEN_URL,
@@ -86,7 +94,7 @@ describe("connecting Google Calendar", () => {
   it("refuses a callback whose state doesn't match this browser's, without asking Google", async () => {
     const { oauthCookie } = await startConnecting();
     const res = await callback({ state: "attacker-state", code: "attacker-code" }, oauthCookie);
-    expect(res.status).toBe(400);
+    expect(landing(res)).toBe("/google?error=expired");
     expect(network.googleRequests()).toEqual([]);
     expect(await googleConnectionRow(userId)).toBeUndefined();
   });
@@ -94,7 +102,7 @@ describe("connecting Google Calendar", () => {
   it("refuses a callback without the cookie from /connect, without asking Google", async () => {
     const { state } = await startConnecting();
     const res = await callback({ state, code: "auth-code" });
-    expect(res.status).toBe(400);
+    expect(landing(res)).toBe("/google?error=expired");
     expect(network.googleRequests()).toEqual([]);
     expect(await googleConnectionRow(userId)).toBeUndefined();
   });
@@ -102,14 +110,14 @@ describe("connecting Google Calendar", () => {
   it("stores nothing when the student clicks Cancel on Google's consent screen", async () => {
     const { state, oauthCookie } = await startConnecting();
     const res = await callback({ state, error: "access_denied" }, oauthCookie);
-    expect(res.status).toBe(400);
+    expect(landing(res)).toBe("/google?error=cancelled");
     expect(network.googleRequests()).toEqual([]);
     expect(await googleConnectionRow(userId)).toBeUndefined();
   });
 
   it("stores nothing when the student unticks Calo's permission", async () => {
     network.google.grantedScope = "";
-    expect((await connectThroughGoogle("auth-code")).status).toBe(400);
+    expect(landing(await connectThroughGoogle("auth-code"))).toBe("/google?error=permission");
     expect(await googleConnectionRow(userId)).toBeUndefined();
   });
 
@@ -118,7 +126,7 @@ describe("connecting Google Calendar", () => {
       ({ url }) => url === GOOGLE_TOKEN_URL,
       Response.json({ error: "invalid_grant" }, { status: 400 }),
     );
-    expect((await connectThroughGoogle("auth-code")).status).toBe(502);
+    expect(landing(await connectThroughGoogle("auth-code"))).toBe("/google?error=google");
     expect(await googleConnectionRow(userId)).toBeUndefined();
   });
 

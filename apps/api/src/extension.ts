@@ -7,6 +7,7 @@ import { createMiddleware } from "hono/factory";
 import { db } from "./db.ts";
 import { canvasConnections, pairingCodes, users } from "./schema.ts";
 import { hashToken, requireSession } from "./session.ts";
+import { recordSync } from "./sync-run.ts";
 import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, ingestFeedEvents } from "./sync.ts";
 
 // Mounted at /api/extension. Where the browser extension pairs with a
@@ -172,14 +173,13 @@ extension.post(
 
     // An empty list is taken at its word, like an empty feed on the server.
     // The extension sends nothing when Canvas fails, so empty means the feed is.
-    const { added, changed, deleted } = await ingestFeedEvents(
-      c.get("userId"),
-      { events, ambiguousIds },
-      window,
+    const userId = c.get("userId");
+    const { added, changed, deleted } = await recordSync(userId, "extension", () =>
+      ingestFeedEvents(userId, { events, ambiguousIds }, window),
     );
     // Only counts: a device token can put a student's events in, but can't
     // read anything back out.
-    return c.json({ added: added.length, changed: changed.length, deleted: deleted.length });
+    return c.json({ added, changed, deleted });
   },
 );
 

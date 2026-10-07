@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { canvasConnection } from "./canvas-connection.ts";
+import { dashboard } from "./dashboard.ts";
 import { extension } from "./extension.ts";
 import { feed, feedUrl } from "./feed.ts";
 import { googleConnection } from "./google-connection.ts";
@@ -31,6 +32,7 @@ app.post("/api/logout", async (c) => {
 });
 
 app.route("/api/login", loginLink);
+app.route("/api/dashboard", dashboard);
 app.route("/api/canvas/connection", canvasConnection);
 app.route("/api/extension", extension);
 app.route("/api/google", googleConnection);

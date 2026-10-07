@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "./db.ts";
 import { encrypt } from "./encryption.ts";
 import { extension } from "./extension.ts";
-import { canvasConnections, pairingCodes } from "./schema.ts";
+import { canvasConnections, pairingCodes, syncRuns } from "./schema.ts";
 import { createSession, hashToken, SESSION_COOKIE } from "./session.ts";
 import { lockUser } from "./sync.ts";
 import { daysFromNow, newUser, syncedRows } from "./test-fixtures.ts";
@@ -191,10 +191,13 @@ describe("ingest", () => {
     token = await pairDevice();
   });
 
-  it("stores the events, and answers with counts only", async () => {
+  it("stores the events, answers with counts only, and records the sync", async () => {
     const res = await ingest(token, body([feedAssignment(1), feedAssignment(2, 14)]));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ added: 2, changed: 0, deleted: 0 });
+    expect(await db.select().from(syncRuns).where(eq(syncRuns.userId, userId))).toMatchObject([
+      { source: "extension", added: 2, changed: 0, deleted: 0, error: null },
+    ]);
     expect((await syncedRows(userId)).get("assignment-1")).toMatchObject({
       kind: "assignment",
       url: "https://canvas.sfu.ca/courses/18618/assignments/1",

@@ -12,7 +12,8 @@
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "sample": "node --env-file=.env scripts/sample.ts"
+    "sample": "node --env-file=.env scripts/sample.ts",
+    "stats": "node --env-file=.env scripts/stats.ts"
   },
   "dependencies": {
     "@calo/core": "workspace:*",

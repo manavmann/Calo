@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -158,5 +160,28 @@ export const feeds = pgTable("feeds", {
    */
   token: text("token").notNull(),
 });
+
+export const syncSource = pgEnum("sync_source", ["manual", "extension"]);
+
+// One row per sync, kept for the dashboard: when the last one ran, how it
+// went, and how many there have been.
+export const syncRuns = pgTable(
+  "sync_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: syncSource("source").notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }).notNull().defaultNow(),
+    durationMs: integer("duration_ms").notNull(),
+    added: integer("added").notNull(),
+    changed: integer("changed").notNull(),
+    deleted: integer("deleted").notNull(),
+    /** What the student is told went wrong, or null if it worked. Never an upstream error's text. */
+    error: text("error"),
+  },
+  (t) => [index("sync_runs_user_finished").on(t.userId, t.finishedAt)],
+);
 
 export type User = typeof users.$inferSelect;
