@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
-import { getCookie } from "hono/cookie";
+import type { Context } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { db } from "./db.ts";
 import { sessions, users, type User } from "./schema.ts";
@@ -36,6 +37,12 @@ export async function createSession(
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt });
   return { token, expiresAt };
+}
+
+/** Signs the browser in as the user: a new session, in a cookie that lasts as long as it does. */
+export async function startSession(c: Context, userId: string): Promise<void> {
+  const { token, expiresAt } = await createSession(userId);
+  setCookie(c, SESSION_COOKIE, token, { ...SESSION_COOKIE_OPTIONS, expires: expiresAt });
 }
 
 /** The session's user, or null if the token is unknown or expired. */

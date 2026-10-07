@@ -5,6 +5,7 @@ import { canvasConnection } from "./canvas-connection.ts";
 import { extension } from "./extension.ts";
 import { feed, feedUrl } from "./feed.ts";
 import { googleConnection } from "./google-connection.ts";
+import { loginLink } from "./login-link.ts";
 import {
   invalidateSession,
   requireSession,
@@ -29,6 +30,7 @@ app.post("/api/logout", async (c) => {
   return c.body(null, 204);
 });
 
+app.route("/api/login", loginLink);
 app.route("/api/canvas/connection", canvasConnection);
 app.route("/api/extension", extension);
 app.route("/api/google", googleConnection);
