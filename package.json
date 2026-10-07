@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node scripts/prepare.ts && node scripts/dev.ts",
+    "sample": "node scripts/prepare.ts && pnpm --filter @calo/api sample",
+    "demo": "pnpm install && pnpm sample && pnpm dev",
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test"

@@ -6,7 +6,7 @@ import { loginCodes } from "./schema.ts";
 import { hashToken, startSession } from "./session.ts";
 
 // Mounted at /api/login. Signs a browser in from a link that the local dev
-// scripts (seed, dev:session) print, so a demo needs no Google account. Only
+// scripts (sample, dev:session) print, so a demo needs no Google account. Only
 // something that can already write to the database can make a link, and that
 // could make a session directly, so the route gives nothing extra away.
 export const loginLink = new Hono();

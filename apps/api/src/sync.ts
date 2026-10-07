@@ -169,7 +169,7 @@ function trustedWindow(start: Date, end: Date) {
   };
 }
 
-function toRow(userId: string, event: CaloEvent) {
+export function toRow(userId: string, event: CaloEvent) {
   return {
     userId,
     eventId: event.id,
