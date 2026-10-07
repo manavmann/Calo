@@ -3,7 +3,10 @@ import type { CaloEvent } from "./event.ts";
 import {
   createGoogleCalendar,
   deleteGoogleEvent,
+  exchangeGoogleSignInCode,
+  GOOGLE_SIGN_IN_SCOPE,
   googleCalendarExists,
+  googleSignInUrl,
   GoogleError,
   refreshGoogleAccessToken,
   toGoogleEvent,
@@ -244,5 +247,82 @@ describe("GoogleError", () => {
     // A GoogleError, not a SyntaxError from parsing HTML as JSON.
     expect(err).toBeInstanceOf(GoogleError);
     expect(err).toMatchObject({ status, reason });
+  });
+});
+
+describe("Sign in with Google", () => {
+  const SIGN_IN_CLIENT = { ...CLIENT, redirectUri: "http://localhost:5173/api/auth/google/callback" };
+
+  // An ID token as Google's token endpoint returns it. The signature isn't
+  // checked (see exchangeGoogleSignInCode), so any will do.
+  function idToken(claims: Record<string, unknown>): string {
+    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return `${part({ alg: "RS256" })}.${part(claims)}.signature`;
+  }
+
+  const valid = {
+    iss: "https://accounts.google.com",
+    aud: "client-id",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    sub: "110169484474386276334",
+    email: "Student@SFU.ca",
+    email_verified: true,
+  };
+
+  it("asks for the account's email and nothing else, with PKCE", () => {
+    const url = new URL(googleSignInUrl(SIGN_IN_CLIENT, "state", "challenge"));
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: "client-id",
+      redirect_uri: "http://localhost:5173/api/auth/google/callback",
+      response_type: "code",
+      scope: "openid email",
+      prompt: "select_account",
+      state: "state",
+      code_challenge: "challenge",
+      code_challenge_method: "S256",
+    });
+    expect(GOOGLE_SIGN_IN_SCOPE).not.toContain("calendar");
+  });
+
+  it("trades the code for the account's id and lowercased email", async () => {
+    const fetchMock = stubFetch(Response.json({ id_token: idToken(valid) }));
+    expect(await exchangeGoogleSignInCode(SIGN_IN_CLIENT, "code", "verifier")).toEqual({
+      sub: "110169484474386276334",
+      email: "student@sfu.ca",
+      emailVerified: true,
+    });
+    const body = new URLSearchParams(fetchMock.mock.calls[0]![1]!.body as URLSearchParams);
+    expect(body.get("code_verifier")).toBe("verifier");
+    expect(body.get("redirect_uri")).toBe(SIGN_IN_CLIENT.redirectUri);
+  });
+
+  it("reports an email Google hasn't verified", async () => {
+    stubFetch(Response.json({ id_token: idToken({ ...valid, email_verified: false }) }));
+    expect(await exchangeGoogleSignInCode(SIGN_IN_CLIENT, "code", "v")).toMatchObject({
+      emailVerified: false,
+    });
+  });
+
+  it.each([
+    { name: "another client's token", token: idToken({ ...valid, aud: "other-client" }) },
+    { name: "another issuer's token", token: idToken({ ...valid, iss: "https://evil.example" }) },
+    { name: "an expired token", token: idToken({ ...valid, exp: Math.floor(Date.now() / 1000) - 1 }) },
+    { name: "a token with no email", token: idToken({ ...valid, email: undefined }) },
+    { name: "a token with no subject", token: idToken({ ...valid, sub: undefined }) },
+    { name: "something that isn't a JWT", token: "not-a-jwt" },
+    { name: "no token at all", token: undefined },
+  ])("refuses $name", async ({ token }) => {
+    stubFetch(Response.json({ id_token: token }));
+    await expect(exchangeGoogleSignInCode(SIGN_IN_CLIENT, "code", "v")).rejects.toThrow(
+      "Google's ID token didn't check out",
+    );
+  });
+
+  it("throws Google's error when it refuses the code", async () => {
+    stubFetch(Response.json({ error: "invalid_grant" }, { status: 400 }));
+    await expect(exchangeGoogleSignInCode(SIGN_IN_CLIENT, "code", "v")).rejects.toMatchObject({
+      status: 400,
+      reason: "invalid_grant",
+    });
   });
 });

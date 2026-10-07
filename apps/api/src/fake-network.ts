@@ -46,6 +46,8 @@ export function fakeNetwork() {
       revokedTokens: new Set<string>(),
       /** The scopes the student leaves ticked on the consent screen. */
       grantedScope: GOOGLE_SCOPE,
+      /** The account the student signs in with, as its ID token describes it. */
+      account: { sub: "google-sub-1", email: "student@sfu.ca", email_verified: true },
       /** The Calo ids of the events on a calendar that aren't deleted, sorted. */
       liveEvents(calendarId: string): string[] {
         return [...(calendars.get(calendarId) ?? [])]
@@ -117,6 +119,12 @@ export function fakeNetwork() {
         access_token: "access",
         refresh_token: `refresh-${body.code}`,
         scope: network.google.grantedScope,
+        id_token: idToken({
+          iss: "https://accounts.google.com",
+          aud: body.client_id,
+          exp: Math.floor(Date.now() / 1000) + 3600,
+          ...network.google.account,
+        }),
       });
     }
     if (network.google.revokedTokens.has(body.refresh_token!)) {
@@ -167,6 +175,12 @@ export function fakeNetwork() {
 
 export function calendarError(status: number, reason: string): Response {
   return Response.json({ error: { code: status, errors: [{ reason }] } }, { status });
+}
+
+// Unsigned, which Calo doesn't check (see exchangeGoogleSignInCode in core).
+function idToken(claims: object): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${part({ alg: "RS256" })}.${part(claims)}.signature`;
 }
 
 // Calo makes Google event ids by hex-encoding its own (see google.ts in core).
