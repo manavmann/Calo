@@ -77,6 +77,17 @@ export const pairingCodes = pgTable("pairing_codes", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
+// One-time sign-in links made by the local dev scripts (see login-link.ts).
+// Only the hash is stored, like a pairing code.
+export const loginCodes = pgTable("login_codes", {
+  /** SHA-256 of the code in the link. */
+  codeHash: text("code_hash").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 export const eventKind = pgEnum("event_kind", ["assignment", "quiz", "discussion", "event"]);
 
 // The last version sync saw of each of a user's Canvas items (see sync.ts).
