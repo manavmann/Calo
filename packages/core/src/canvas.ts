@@ -10,7 +10,6 @@ const FEED_PATH = /^\/feeds\/calendars\/user_[A-Za-z0-9]+\.ics$/;
 
 /**
  * An item from GET /api/v1/planner/items, reduced to the fields we read.
- * Both ingest paths (the token client below, the browser extension) produce these.
  */
 export interface PlannerItem {
   plannable_type: string;

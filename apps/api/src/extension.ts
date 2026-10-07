@@ -1,17 +1,20 @@
 import { randomBytes } from "node:crypto";
-import { CANVAS_ORIGIN, type PlannerItem } from "@calo/core";
+import { CANVAS_ORIGIN, type CaloEvent } from "@calo/core";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { db } from "./db.ts";
 import { canvasConnections, pairingCodes, users } from "./schema.ts";
 import { hashToken, requireSession } from "./session.ts";
-import { ingestPlannerItems, PLANNER_FUTURE_DAYS, PLANNER_PAST_DAYS } from "./sync.ts";
+import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, ingestFeedEvents } from "./sync.ts";
 
 // Mounted at /api/extension. Where the browser extension pairs with a
-// student's account, then posts the planner items it reads from Canvas with
-// the student's logged-in session. Canvas's cookies never leave the browser:
-// all that arrives here is the items, and Calo's own device token.
+// student's account, then posts the events it parsed from the student's
+// Canvas calendar feed. The extension finds the feed's URL with the student's
+// logged-in Canvas session and keeps it to itself: neither the URL nor
+// Canvas's cookies leave the browser. All that arrives here is the events,
+// and Calo's own device token.
 export const extension = new Hono();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
 
 // How far the extension's clock may be from the server's (see
-// isPlannerWindow). A computer set to the wrong timezone is off by up to a
+// isFeedWindow). A computer set to the wrong timezone is off by up to a
 // day; one off by more has a window that can't be trusted.
 const CLOCK_SKEW_MS = 2 * DAY_MS;
 
@@ -104,86 +107,140 @@ const requireDevice = createMiddleware<{ Variables: { userId: string } }>(async 
   await next();
 });
 
-// The body is { start, end, items }: the window the extension asked Canvas's
-// planner for, and the items it got back, trimmed to PlannerItem's fields.
-// It's checked in full before anything is written.
-extension.post("/ingest", requireDevice, async (c) => {
-  const body = await c.req.json().catch(() => null);
-  if (
-    !isRecord(body) ||
-    !isDate(body.start) ||
-    !isDate(body.end) ||
-    !Array.isArray(body.items) ||
-    !body.items.every(isPlannerItem)
-  ) {
-    return c.json({ error: "Malformed planner items." }, 400);
-  }
-  const window = { start: new Date(body.start), end: new Date(body.end) };
-  if (!isPlannerWindow(window, Date.now())) {
-    return c.json(
-      { error: "This computer's clock is wrong. Set the right date and time, then sync again." },
-      400,
+// The most a body may hold. A student's feed covers 13 months, a few hundred
+// items for a full course load; these leave room for far more than that while
+// bounding what one request can make the server parse and write.
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_EVENTS = 2000;
+const MAX_TEXT = 1000;
+const MAX_URL = 2048;
+
+// What parseCanvasFeed makes: an id is its kind and a Canvas id, and the feed
+// only has assignments (quizzes and graded discussions included) and events.
+const EVENT_ID = /^(assignment|event)-\d{1,20}$/;
+// UTC to the second, as parseCanvasFeed writes it. Date.parse would also take
+// local times and other shapes, which could land a deadline somewhere else.
+const UTC_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+
+// The body is { start, end, events, ambiguousIds }: when the extension fetched
+// the feed, as the window Canvas serves around that moment, and what
+// parseCanvasFeed made of it. It's checked in full before anything is written.
+extension.post(
+  "/ingest",
+  bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) => c.json({ error: "Too much to sync at once." }, 413),
+  }),
+  requireDevice,
+  async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!isRecord(body) || !Array.isArray(body.events) || !Array.isArray(body.ambiguousIds)) {
+      return c.json({ error: "Malformed events." }, 400);
+    }
+    if (body.events.length > MAX_EVENTS || body.ambiguousIds.length > MAX_EVENTS) {
+      return c.json({ error: "Too many events." }, 400);
+    }
+    const events: CaloEvent[] = [];
+    const ids = new Set<string>();
+    for (const value of body.events) {
+      const event = readEvent(value);
+      // Two with the same id would make the upsert touch one row twice, which
+      // Postgres refuses; parseCanvasFeed reports those as ambiguous instead.
+      if (event === null || ids.has(event.id)) {
+        return c.json({ error: "Malformed events." }, 400);
+      }
+      events.push(event);
+      ids.add(event.id);
+    }
+    // Repeats here are harmless, so they're dropped rather than refused. An id
+    // can't be both: sync keeps an ambiguous id's row as it is.
+    const ambiguousIds = [...new Set(body.ambiguousIds)];
+    if (!ambiguousIds.every((id) => isEventId(id) && !ids.has(id))) {
+      return c.json({ error: "Malformed events." }, 400);
+    }
+
+    if (!isDate(body.start) || !isDate(body.end)) {
+      return c.json({ error: "Malformed events." }, 400);
+    }
+    const window = { start: new Date(body.start), end: new Date(body.end) };
+    if (!isFeedWindow(window, Date.now())) {
+      return c.json(
+        { error: "This computer's clock is wrong. Set the right date and time, then sync again." },
+        400,
+      );
+    }
+
+    // An empty list is taken at its word, like an empty feed on the server.
+    // The extension sends nothing when Canvas fails, so empty means the feed is.
+    const { added, changed, deleted } = await ingestFeedEvents(
+      c.get("userId"),
+      { events, ambiguousIds },
+      window,
     );
-  }
+    // Only counts: a device token can put a student's events in, but can't
+    // read anything back out.
+    return c.json({ added: added.length, changed: changed.length, deleted: deleted.length });
+  },
+);
 
-  // An empty list is taken at its word, like an empty pull with a token. The
-  // extension sends nothing when Canvas fails, so empty means the planner is.
-  const { added, changed, deleted } = await ingestPlannerItems(
-    c.get("userId"),
-    body.items,
-    window,
-  );
-  // Only counts: a device token can put a student's items in, but can't read
-  // anything back out.
-  return c.json({ added: added.length, changed: changed.length, deleted: deleted.length });
-});
-
-// Whether the extension could have sent this window. It asks for the planner
-// window around its own clock (see PLANNER_PAST_DAYS in sync.ts), so the
-// window can't be longer than that, and has to start within CLOCK_SKEW_MS of
-// where the server's clock would start it. Sync deletes whatever is missing
-// from inside the window, so without this a bad client could clear any span of
-// a student's calendar, not just the one a real sync covers.
-function isPlannerWindow({ start, end }: { start: Date; end: Date }, now: number): boolean {
+// Whether the extension could have sent this window. It's the span Canvas
+// serves a feed for, around the extension's clock (see FEED_PAST_DAYS in
+// sync.ts), so it can't be longer than that, and has to start within
+// CLOCK_SKEW_MS of where the server's clock would start it. Sync deletes
+// whatever is missing from inside the window, so without this a bad client
+// could clear any span of a student's calendar, not just the one a feed covers.
+function isFeedWindow({ start, end }: { start: Date; end: Date }, now: number): boolean {
   const span = end.getTime() - start.getTime();
-  const expectedStart = now - PLANNER_PAST_DAYS * DAY_MS;
+  const expectedStart = now - FEED_PAST_DAYS * DAY_MS;
   return (
     span > 0 &&
-    span <= (PLANNER_PAST_DAYS + PLANNER_FUTURE_DAYS) * DAY_MS &&
+    span <= (FEED_PAST_DAYS + FEED_FUTURE_DAYS) * DAY_MS &&
     Math.abs(start.getTime() - expectedStart) <= CLOCK_SKEW_MS
   );
 }
 
-// The fields normalizePlannerItems reads, with the types it expects. The link
-// has to resolve to canvas.sfu.ca, as every real one does, so a leaked device
-// token can't put links to anywhere else on a student's calendar.
-function isPlannerItem(value: unknown): value is PlannerItem {
+// The event, rebuilt from exactly the fields a CaloEvent has, or null if any
+// is missing or wrong. The link has to be on canvas.sfu.ca, as every real one
+// is, so a leaked device token can't put links to anywhere else on a
+// student's calendar.
+function readEvent(value: unknown): CaloEvent | null {
   if (!isRecord(value)) {
-    return false;
+    return null;
   }
-  const plannable = value.plannable;
-  if (!isRecord(plannable)) {
-    return false;
-  }
-  return (
-    typeof value.plannable_type === "string" &&
-    Number.isSafeInteger(value.plannable_id) &&
-    isDate(value.plannable_date) &&
-    typeof value.html_url === "string" &&
-    URL.parse(value.html_url, CANVAS_ORIGIN)?.origin === CANVAS_ORIGIN &&
-    typeof value.context_name === "string" &&
-    typeof plannable.title === "string" &&
-    (plannable.end_at === undefined || isDate(plannable.end_at)) &&
-    (plannable.all_day === undefined || typeof plannable.all_day === "boolean")
-  );
+  const { id, kind, title, course, url, start, end, allDay } = value;
+  const valid =
+    isEventId(id) &&
+    (kind === "assignment" || kind === "event") &&
+    id.startsWith(`${kind}-`) &&
+    isText(title, MAX_TEXT) &&
+    isText(course, MAX_TEXT) &&
+    isText(url, MAX_URL) &&
+    URL.parse(url)?.origin === CANVAS_ORIGIN &&
+    isDate(start) &&
+    // An assignment is a moment; an event has an end (see parseCanvasFeed).
+    (kind === "event" ? isDate(end) : end === null) &&
+    typeof allDay === "boolean";
+  // `end` is a string or null by now; the ternary above just can't say so.
+  return valid
+    ? { id, kind, title, course, url, start, end: typeof end === "string" ? end : null, allDay }
+    : null;
 }
 
+function isEventId(value: unknown): value is string {
+  return typeof value === "string" && EVENT_ID.test(value);
+}
+
+function isText(value: unknown, maxLength: number): value is string {
+  return typeof value === "string" && value.length <= maxLength;
+}
+
+// Arrays are objects too, and would pass as a record with numbered fields.
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// A string Date can read. Anything else would reach the database as an
-// invalid date and fail the insert.
+// A UTC timestamp Date can read. Anything else would reach the database as an
+// invalid date and fail the insert, or mean a different time than it says.
 function isDate(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+  return typeof value === "string" && UTC_DATE.test(value) && !Number.isNaN(Date.parse(value));
 }

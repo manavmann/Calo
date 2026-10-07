@@ -11,10 +11,11 @@ const UTC_TIME = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/;
 const DATE = /^(\d{4})(\d{2})(\d{2})$/;
 
 /**
- * Parses the calendar feed Canvas exports (Calendar -> Calendar Feed), the
- * low-fidelity fallback ingest path. It accepts only the shapes Canvas's
- * serializer produces and throws on anything else, since guessing could put a
- * deadline at the wrong time.
+ * Parses the calendar feed Canvas exports (Calendar -> Calendar Feed). The
+ * API runs it for a feed URL connection, and the browser extension runs it on
+ * the student's own feed before posting the events. It accepts only the
+ * shapes Canvas's serializer produces and throws on anything else, since
+ * guessing could put a deadline at the wrong time.
  *
  * The exception is two items resolving to the same id. That's local to those
  * items, so all of them are left out and the id is reported in `ambiguousIds`,
