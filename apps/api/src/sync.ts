@@ -4,7 +4,6 @@ import {
   normalizePlannerItems,
   parseCanvasFeed,
   type CaloEvent,
-  type PlannerItem,
 } from "@calo/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db.ts";
@@ -14,15 +13,16 @@ import { contentHash, diffEvents } from "./sync-diff.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// The planner window the token path asks for. The extension asks for the same
-// one (see extension.ts), so both give the same events.
-export const PLANNER_PAST_DAYS = 14;
-export const PLANNER_FUTURE_DAYS = 90;
+// The planner window the token path asks for.
+const PLANNER_PAST_DAYS = 14;
+const PLANNER_FUTURE_DAYS = 90;
 
 // The feed has no window parameter. Canvas serves a user feed from 30 days
 // back to 366 ahead (CalendarEventsApiController#public_feed in canvas-lms).
-const FEED_PAST_DAYS = 30;
-const FEED_FUTURE_DAYS = 366;
+// The extension reads the same feed, so extension.ts checks its window
+// against these too.
+export const FEED_PAST_DAYS = 30;
+export const FEED_FUTURE_DAYS = 366;
 
 type SyncResult = { added: string[]; changed: string[]; deleted: string[] };
 
@@ -36,7 +36,6 @@ interface Pull {
 /**
  * Brings the user's synced_events in line with Canvas, and returns the ids
  * the calendar has to add, update, or remove. Unchanged rows aren't written.
- * Assumes only one sync runs for a user at a time.
  */
 export async function syncUser(userId: string): Promise<SyncResult> {
   const [connection] = await db
@@ -46,8 +45,8 @@ export async function syncUser(userId: string): Promise<SyncResult> {
   if (!connection) {
     throw new Error(`User ${userId} has no Canvas connection`);
   }
-  // There's nothing to pull with: the extension posts this user's items
-  // itself, through ingestPlannerItems.
+  // There's nothing to pull with: the extension posts this user's events
+  // itself, through ingestFeedEvents.
   if (connection.method === "extension") {
     throw new Error(`User ${userId}'s Canvas items come from the extension`);
   }
@@ -61,25 +60,21 @@ export async function syncUser(userId: string): Promise<SyncResult> {
 }
 
 /**
- * syncUser for the extension, with the planner items it pulled from Canvas
- * between `pulled.start` and `pulled.end`. Those come from the extension's
- * clock, not the server's: worked out again here, the window could take in
- * days the extension never asked Canvas for, and delete their events.
+ * syncUser for the extension, with the events it parsed from the student's
+ * Canvas feed, fetched between `pulled.start` and `pulled.end` by the
+ * extension's clock. extension.ts has already checked all of it.
  */
-export async function ingestPlannerItems(
+export async function ingestFeedEvents(
   userId: string,
-  items: PlannerItem[],
+  feed: { events: CaloEvent[]; ambiguousIds: string[] },
   pulled: { start: Date; end: Date },
 ): Promise<SyncResult> {
-  return applyPull(userId, {
-    events: normalizePlannerItems(items),
-    ambiguousIds: [],
-    window: trustedWindow(pulled.start, pulled.end),
-  });
+  return applyPull(userId, { ...feed, window: trustedWindow(pulled.start, pulled.end) });
 }
 
 async function applyPull(userId: string, pull: Pull): Promise<SyncResult> {
   return db.transaction(async (tx) => {
+    await lockUser(tx, userId);
     const stored = await tx
       .select({
         eventId: syncedEvents.eventId,
@@ -129,6 +124,16 @@ async function applyPull(userId: string, pull: Pull): Promise<SyncResult> {
       deleted,
     };
   });
+}
+
+/**
+ * Waits until no other transaction holds this user's lock, then holds it until
+ * this one ends. Two applies at once (the scheduler and "Sync now", or two
+ * extension posts) would both diff against the same stored rows, and the one
+ * that commits last could write back an older pull over a newer one.
+ */
+export async function lockUser(tx: Pick<typeof db, "execute">, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
 }
 
 // Known limitation: the planner calls a graded quiz or discussion quiz-N or
