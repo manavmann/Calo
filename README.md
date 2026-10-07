@@ -3,31 +3,30 @@ Syncs Canvas due dates to Google, Apple, and Notion Calendar.
 
 ## Run it locally
 
-Needs Node 24+, pnpm, and Docker.
+Needs Node 24+ (see `.nvmrc`), pnpm, and Docker.
+
+```sh
+pnpm demo      # install, add sample data, and start everything
+```
+
+Or step by step:
 
 ```sh
 pnpm install
-docker compose up -d                      # Postgres on localhost:5432
-cp apps/api/.env.example apps/api/.env
-pnpm --filter @calo/api db:push           # create the tables from the Drizzle schema
-pnpm --filter @calo/api dev               # API on http://localhost:3000
+pnpm seed      # a sample student with SFU courses and deadlines
+pnpm dev       # Postgres, then the API on http://localhost:3000
 ```
 
-The API won't start until `.env` has a Google OAuth client. See
-[Google Calendar](#google-calendar) below for setting one up.
+`pnpm seed` and `pnpm dev` start Postgres in Docker, make `apps/api/.env` from
+`.env.example` if it's missing (with a new encryption key), and bring the
+database tables in line with the schema. Ctrl-C stops the apps and Postgres.
 
-Until Google sign-in exists, get a session from the dev script. It only runs
-against a database on localhost.
+`pnpm seed` prints a link that signs in as the sample student. It takes
+`--students N --courses N` for more of both. To sign in as someone else,
+`pnpm --filter @calo/api dev:session you@sfu.ca` prints a link the same way.
+Both refuse to run against a database that isn't on this machine.
 
-```sh
-pnpm --filter @calo/api dev:session you@sfu.ca
-```
-
-It prints a `calo_session` cookie to add in devtools for http://localhost:3000,
-plus a ready-to-run curl command. `pnpm --filter @calo/api db:studio` opens a
-browser view of the database.
-
-Once that user has connected Canvas, pull their events into the database:
+Once a user has connected Canvas, pull their events into the database:
 
 ```sh
 pnpm --filter @calo/api sync you@sfu.ca
@@ -37,8 +36,9 @@ If they've connected Google Calendar, the same command then writes the events
 to a "Calo" calendar in their Google account.
 
 `pnpm test` runs every package's tests. The API's run against Postgres, so
-`docker compose` has to be up; they use their own `calo_test` database, which
-is recreated on every run and never touches the one above.
+it has to be up (`docker compose up -d`); they use their own `calo_test`
+database, which is recreated on every run and never touches the one above.
+`pnpm --filter @calo/api db:studio` opens a browser view of the database.
 
 ## Google Calendar
 
@@ -57,7 +57,7 @@ set up an OAuth client for local development, in the
    redirect URI `http://localhost:3000/api/google/callback`, and put its ID and
    secret in `apps/api/.env`.
 
-Then, in the browser that has the `calo_session` cookie, open
+Then, in the browser you signed in with, open
 http://localhost:3000/api/google/connect and allow access. The next
 `sync` makes the calendar and fills it in.
 
@@ -69,7 +69,7 @@ reports that the token no longer works; open `/api/google/connect` again.
 
 Apple Calendar, or any app that can subscribe to a calendar by URL, can
 subscribe to a feed of the events `sync` has stored. With the `calo_session`
-cookie from `dev:session`, make the feed's URL:
+cookie of a signed-in browser, make the feed's URL:
 
 ```sh
 curl -X POST -H "Cookie: calo_session=..." http://localhost:3000/api/feed
