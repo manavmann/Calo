@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api.ts";
 import { Layout } from "./Layout.tsx";
+import { Apple } from "./pages/Apple.tsx";
+import { Canvas } from "./pages/Canvas.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
+import { Google } from "./pages/Google.tsx";
+import { Notion } from "./pages/Notion.tsx";
 import { SignIn } from "./pages/SignIn.tsx";
 import { usePath } from "./router.tsx";
 
 const PAGES: Record<string, () => React.JSX.Element> = {
   "/": Dashboard,
+  "/canvas": Canvas,
+  "/google": Google,
+  "/apple": Apple,
+  "/notion": Notion,
 };
 
 export function App() {

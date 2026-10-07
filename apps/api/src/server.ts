@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { canvasConnection } from "./canvas-connection.ts";
@@ -39,6 +42,19 @@ app.route("/api/google", googleConnection);
 app.route("/api/feed", feedUrl);
 app.route("/f", feed);
 
-serve({ fetch: app.fetch, port: 3000 }, (info) => {
+// In production the API serves the built web app as well, so the two share an
+// origin there just as Vite's proxy makes them share one in development. Any
+// other path gets the app's index.html, for its client-side routes; /api and
+// /f keep their plain 404s, so a bad feed URL never answers with a web page.
+const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
+if (existsSync(webDist)) {
+  app.use("/*", serveStatic({ root: webDist }));
+  app.get("/*", async (c, next) => {
+    if (/^\/(api|f)(\/|$)/.test(c.req.path)) return next();
+    return serveStatic({ root: webDist, path: "index.html" })(c, next);
+  });
+}
+
+serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 3000) }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);
 });

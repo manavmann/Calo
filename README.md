@@ -14,8 +14,13 @@ Or step by step:
 ```sh
 pnpm install
 pnpm seed      # a sample student with SFU courses and deadlines
-pnpm dev       # Postgres, then the API on http://localhost:3000
+pnpm dev       # Postgres, the API, and the web app on http://localhost:5173
 ```
+
+The web app is a React app in `apps/web`. In development Vite serves it and
+passes `/api` and `/f` through to the API on port 3000, so both share one
+origin, as they do in production, where the API serves the built app
+(`pnpm build`, then `pnpm --filter @calo/api start`).
 
 `pnpm seed` and `pnpm dev` start Postgres in Docker, make `apps/api/.env` from
 `.env.example` if it's missing (with a new encryption key), and bring the
@@ -54,28 +59,20 @@ set up an OAuth client for local development, in the
    Under **Data Access**, add the scope
    `https://www.googleapis.com/auth/calendar.app.created`.
 3. Under **Clients**, create a **Web application** client with the authorized
-   redirect URI `http://localhost:3000/api/google/callback`, and put its ID and
+   redirect URI `http://localhost:5173/api/google/callback`, and put its ID and
    secret in `apps/api/.env`.
 
-Then, in the browser you signed in with, open
-http://localhost:3000/api/google/connect and allow access. The next
-`sync` makes the calendar and fills it in.
+Then, in the web app, open **Google Calendar**, choose **Connect Google
+Calendar** and allow access. The next sync makes the calendar and fills it in.
 
 While the app's publishing status is **Testing**, only its test users can
-connect, and Google expires their refresh tokens after 7 days. `sync` then
-reports that the token no longer works; open `/api/google/connect` again.
+connect, and Google expires their refresh tokens after 7 days. The Google Calendar
+page then asks to reconnect.
 
 ## ICS feed
 
 Apple Calendar, or any app that can subscribe to a calendar by URL, can
-subscribe to a feed of the events `sync` has stored. With the `calo_session`
-cookie of a signed-in browser, make the feed's URL:
-
-```sh
-curl -X POST -H "Cookie: calo_session=..." http://localhost:3000/api/feed
-```
-
-It returns a path like `/f/<token>.ics`. In Apple Calendar on the same Mac,
-choose File > New Calendar Subscription and enter `http://localhost:3000`
-followed by that path. `GET /api/feed` shows the current path again. Another
-POST makes a new URL, and the old one stops working.
+subscribe to a feed of the events sync has stored. In the web app, **Apple
+Calendar** makes the private feed URL, shows it again, and makes a new one
+if the old one got out; the old one stops working at once. The page has the
+steps for a Mac and an iPhone.
