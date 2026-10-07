@@ -45,29 +45,38 @@ it has to be up (`docker compose up -d`); they use their own `calo_test`
 database, which is recreated on every run and never touches the one above.
 `pnpm --filter @calo/api db:studio` opens a browser view of the database.
 
-## Google Calendar
+## Google
 
-Calo writes to a calendar it creates in the student's Google account, using the
-`calendar.app.created` scope: it can't see or change their other calendars. To
-set up an OAuth client for local development, in the
+Calo uses one Google OAuth client for two separate grants:
+
+- **Sign in with Google** asks for `openid email` only. Calo keeps the
+  account's id and email address, and nothing else from Google.
+- **Connect Google Calendar**, from the Google Calendar page, asks for
+  `calendar.app.created`. Calo writes to a calendar it creates in the
+  student's account, and can't see or change their other calendars.
+
+To set up a client for local development, in the
 [Google Cloud console](https://console.cloud.google.com/):
 
 1. Create a project, and enable the **Google Calendar API** for it
    (APIs & Services > Library).
 2. Under **Google Auth Platform**, set up the app with audience **External**.
-   Under **Audience**, add the Google account you'll connect as a test user.
-   Under **Data Access**, add the scope
+   Under **Audience**, add the Google accounts you'll sign in with as test
+   users. Under **Data Access**, add the scopes `openid`,
+   `.../auth/userinfo.email` and
    `https://www.googleapis.com/auth/calendar.app.created`.
-3. Under **Clients**, create a **Web application** client with the authorized
-   redirect URI `http://localhost:5173/api/google/callback`, and put its ID and
-   secret in `apps/api/.env`.
+3. Under **Clients**, create a **Web application** client with these
+   authorized redirect URIs, and put its ID and secret in `apps/api/.env`:
+   - `http://localhost:5173/api/auth/google/callback`
+   - `http://localhost:5173/api/google/callback`
 
-Then, in the web app, open **Google Calendar**, choose **Connect Google
-Calendar** and allow access. The next sync makes the calendar and fills it in.
+Both URIs come from `APP_ORIGIN` in `.env`; a deployed instance registers the
+same two paths on its own origin. Without a client, sign in with the link
+from `pnpm seed` or `dev:session` instead.
 
 While the app's publishing status is **Testing**, only its test users can
-connect, and Google expires their refresh tokens after 7 days. The Google Calendar
-page then asks to reconnect.
+sign in or connect, and Google expires calendar refresh tokens after 7 days.
+The Google Calendar page then asks to reconnect.
 
 ## ICS feed
 
