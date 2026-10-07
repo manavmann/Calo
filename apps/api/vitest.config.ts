@@ -10,7 +10,7 @@ export default defineConfig({
       ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
       GOOGLE_CLIENT_ID: "test-client-id",
       GOOGLE_CLIENT_SECRET: "test-client-secret",
-      GOOGLE_REDIRECT_URI: "http://localhost:3000/api/google/callback",
+      APP_ORIGIN: "http://localhost:5173",
     },
     globalSetup: "src/test-db.ts",
     // One file at a time: the dashboard's totals count every user in the

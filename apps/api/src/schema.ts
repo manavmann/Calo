@@ -16,8 +16,14 @@ export const users = pgTable("users", {
   // Random rather than sequential: ids reach the browser, and shouldn't reveal
   // how many users there are or in what order they signed up.
   id: uuid("id").primaryKey().defaultRandom(),
-  /** Lowercased on write. The only identity until Google sign-in exists. */
+  /** Lowercased on write. Kept in step with the Google account on each sign-in. */
   email: text("email").notNull().unique(),
+  /**
+   * The Google account's stable id (the ID token's `sub`). Sign-in looks users
+   * up by this, since an account's email can change. Null for users made by
+   * the local dev scripts until they sign in with Google.
+   */
+  googleSub: text("google_sub").unique(),
   // Nothing reads this yet, but a signup time can't be backfilled truthfully later.
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

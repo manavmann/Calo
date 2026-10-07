@@ -4,6 +4,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
+import { auth } from "./auth.ts";
 import { canvasConnection } from "./canvas-connection.ts";
 import { dashboard } from "./dashboard.ts";
 import { extension } from "./extension.ts";
@@ -34,6 +35,7 @@ app.post("/api/logout", async (c) => {
   return c.body(null, 204);
 });
 
+app.route("/api/auth", auth);
 app.route("/api/login", loginLink);
 app.route("/api/dashboard", dashboard);
 app.route("/api/canvas/connection", canvasConnection);

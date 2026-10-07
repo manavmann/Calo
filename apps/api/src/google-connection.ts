@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import {
   deleteGoogleCalendar,
   exchangeGoogleCode,
@@ -10,10 +9,10 @@ import {
 } from "@calo/core";
 import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { db } from "./db.ts";
 import { decrypt, encrypt } from "./encryption.ts";
 import { googleClient } from "./google-client.ts";
+import { finishOAuth, startOAuth } from "./oauth-state.ts";
 import { googleConnections, type User } from "./schema.ts";
 import { requireSession } from "./session.ts";
 
@@ -26,17 +25,9 @@ export const googleConnection = new Hono<{ Variables: { user: User } }>();
 
 googleConnection.use(requireSession);
 
-// Holds the state and PKCE verifier from /connect until /callback. Lax, like
-// the session cookie, since coming back from Google is a navigation from
-// another site: a Strict cookie wouldn't be sent with it.
+// Holds the state and PKCE verifier from /connect until /callback.
 const OAUTH_COOKIE = "calo_google_oauth";
-const OAUTH_COOKIE_OPTIONS = {
-  path: "/api/google/callback",
-  httpOnly: true,
-  secure: true,
-  sameSite: "Lax",
-  maxAge: 10 * 60,
-} as const;
+const CALLBACK_PATH = "/api/google/callback";
 
 googleConnection.get("/", async (c) => {
   const [row] = await db
@@ -51,24 +42,15 @@ googleConnection.get("/", async (c) => {
 });
 
 googleConnection.get("/connect", (c) => {
-  const state = randomBytes(32).toString("base64url");
-  const verifier = randomBytes(32).toString("base64url");
-  // "." can't appear in base64url, so it can't be confused for part of either.
-  setCookie(c, OAUTH_COOKIE, `${state}.${verifier}`, OAUTH_COOKIE_OPTIONS);
-  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const { state, challenge } = startOAuth(c, OAUTH_COOKIE, CALLBACK_PATH);
   return c.redirect(googleAuthUrl(googleClient, state, challenge));
 });
 
 googleConnection.get("/callback", async (c) => {
-  const [state, verifier] = getCookie(c, OAUTH_COOKIE)?.split(".") ?? [];
-  deleteCookie(c, OAUTH_COOKIE, OAUTH_COOKIE_OPTIONS);
-  // This GET changes data, the one exception to the rule in session.ts, so
-  // it checks that the state matches what /connect put in this browser's
-  // cookie. Otherwise a link here with the attacker's own code would connect
-  // the victim's Calo to the attacker's calendar. The PKCE verifier covers the
-  // reverse: a code stolen from the victim is useless without the verifier
-  // from the victim's cookie.
-  if (!state || !verifier || c.req.query("state") !== state) {
+  // This GET changes data, an exception to the rule in session.ts, so it
+  // only goes ahead for the browser that started at /connect.
+  const verifier = finishOAuth(c, OAUTH_COOKIE, CALLBACK_PATH);
+  if (!verifier) {
     return c.redirect("/google?error=expired");
   }
   // No code when the student clicked Cancel (Google sends error=access_denied).

@@ -13,6 +13,15 @@ const CALENDAR_API = "https://www.googleapis.com/calendar/v3";
  */
 export const GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
 
+/**
+ * Sign in with Google: an ID token naming the account and its email address.
+ * Kept apart from GOOGLE_SCOPE, so signing in never grants calendar access.
+ */
+export const GOOGLE_SIGN_IN_SCOPE = "openid email";
+
+// Who may issue Google ID tokens (Google's OpenID discovery document).
+const ID_TOKEN_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Calo's OAuth client, as registered in Google Cloud. */
@@ -56,6 +65,65 @@ export function googleAuthUrl(client: GoogleClient, state: string, codeChallenge
     code_challenge_method: "S256",
   });
   return `${AUTH_URL}?${params}`;
+}
+
+/** Google's account chooser for signing in. Asks for nothing but the account's email. */
+export function googleSignInUrl(client: GoogleClient, state: string, codeChallenge: string): string {
+  const params = new URLSearchParams({
+    client_id: client.id,
+    redirect_uri: client.redirectUri,
+    response_type: "code",
+    scope: GOOGLE_SIGN_IN_SCOPE,
+    // So a student with more than one Google account picks which one.
+    prompt: "select_account",
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+  });
+  return `${AUTH_URL}?${params}`;
+}
+
+/**
+ * Trades a sign-in code for the account's stable id (`sub`) and email.
+ *
+ * The ID token's signature isn't checked: it comes straight from Google's
+ * token endpoint over TLS, in answer to Calo's client secret, which OpenID
+ * Connect Core 3.1.3.7 accepts in place of one. Its claims still are, so a
+ * token meant for another client or past its expiry is refused.
+ */
+export async function exchangeGoogleSignInCode(
+  client: GoogleClient,
+  code: string,
+  codeVerifier: string,
+): Promise<{ sub: string; email: string; emailVerified: boolean }> {
+  const body = (await googleFetch(TOKEN_URL, {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: client.id,
+      client_secret: client.secret,
+      redirect_uri: client.redirectUri,
+      grant_type: "authorization_code",
+      code,
+      code_verifier: codeVerifier,
+    }),
+  })) as { id_token?: string };
+  const claims = idTokenClaims(body.id_token);
+  if (
+    !claims ||
+    !ID_TOKEN_ISSUERS.has(String(claims.iss)) ||
+    claims.aud !== client.id ||
+    typeof claims.exp !== "number" ||
+    claims.exp * 1000 <= Date.now() ||
+    typeof claims.sub !== "string" ||
+    typeof claims.email !== "string"
+  ) {
+    throw new Error("Google's ID token didn't check out");
+  }
+  return {
+    sub: claims.sub,
+    email: claims.email.toLowerCase(),
+    emailVerified: claims.email_verified === true,
+  };
 }
 
 /** Trades the code Google sent to the redirect URI for a refresh token. */
@@ -217,6 +285,16 @@ function eventTimes(event: CaloEvent) {
 // event whose insert went through: the id is taken, so the retry gets a 409.
 function googleEventId(caloId: string): string {
   return Buffer.from(caloId).toString("hex");
+}
+
+// The claims in a JWT's payload, or null if `token` isn't a JWT.
+function idTokenClaims(token: string | undefined): Record<string, unknown> | null {
+  try {
+    const claims = JSON.parse(Buffer.from(token!.split(".")[1]!, "base64url").toString());
+    return typeof claims === "object" && claims !== null ? claims : null;
+  } catch {
+    return null;
+  }
 }
 
 // 404 for something that never existed or this account can't see, 410 for
