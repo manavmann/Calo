@@ -13,5 +13,5 @@ export function assertLocalDatabase(): void {
   }
 }
 
-/** Where the dev scripts' sign-in links start. */
-export const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:3000";
+/** Where the dev scripts' sign-in links start: the web app, which proxies /api. */
+export const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:5173";
