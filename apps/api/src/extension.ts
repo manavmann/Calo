@@ -3,6 +3,7 @@ import { CANVAS_ORIGIN, type CaloEvent } from "@calo/core";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { db } from "./db.ts";
 import { canvasConnections, pairingCodes, users } from "./schema.ts";
@@ -19,6 +20,20 @@ import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, ingestFeedEvents } from "./sync.ts";
 export const extension = new Hono();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The extension calls /pair and /ingest from its own chrome-extension://
+// origin, and its host permissions only cover Canvas, so these two answer
+// CORS. Any origin may call them: neither reads cookies, so a web page calling
+// them can do nothing a direct request couldn't. The session-cookie route
+// below, /pairing-code, stays same-origin only.
+const extensionCors = cors({
+  origin: "*",
+  allowMethods: ["POST"],
+  allowHeaders: ["Authorization", "Content-Type"],
+  maxAge: 24 * 60 * 60,
+});
+extension.use("/pair", extensionCors);
+extension.use("/ingest", extensionCors);
 
 // Long enough to switch to the extension and paste the code in.
 const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
