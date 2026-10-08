@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // esbuild bundles for Chrome (see build.ts), so this only checks types.
+    "noEmit": true,
+    "lib": ["ES2024", "DOM"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": ["chrome", "node"]
+  },
+  "include": ["src", "build.ts", "vitest.config.ts"]
+}
