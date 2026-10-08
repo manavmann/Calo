@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.ts",
+    "package": "node build.ts --zip",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -78,6 +78,28 @@ While the app's publishing status is **Testing**, only its test users can
 sign in or connect, and Google expires calendar refresh tokens after 7 days.
 The Google Calendar page then asks to reconnect.
 
+## Browser extension
+
+The Chrome extension in `apps/extension` is the easiest way to connect Canvas.
+With the student signed in to Canvas, it reads their profile once to find
+their calendar feed URL, keeps that URL in the browser, and every hour (or on
+Sync now) downloads the feed, parses it with `@calo/core`, and posts the
+events to Calo. The feed URL and Canvas's cookies never reach Calo.
+
+```sh
+pnpm --filter @calo/extension build     # dist/, for http://localhost:5173
+```
+
+Load `apps/extension/dist` in Chrome from `chrome://extensions` with
+**Developer mode** on and **Load unpacked**. Then make a pairing code on the
+web app's Canvas page and paste it into the extension's popup.
+
+`pnpm e2e` loads the extension into Chromium with Playwright and runs it
+against a fake Canvas and a real API with its own database. The store
+package is `CALO_ORIGIN=https://<deployed origin> pnpm --filter
+@calo/extension package`; see [docs/chrome-web-store.md](docs/chrome-web-store.md)
+and the [privacy policy](docs/privacy.md).
+
 ## ICS feed
 
 Apple Calendar, or any app that can subscribe to a calendar by URL, can
