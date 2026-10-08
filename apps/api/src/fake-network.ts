@@ -35,6 +35,7 @@ type GoogleEvent = { id: string; status: string; [field: string]: unknown };
 export function fakeNetwork() {
   const requests: LoggedRequest[] = [];
   const failures: { match: (request: LoggedRequest) => boolean; response: Response }[] = [];
+  const holds: { match: (request: LoggedRequest) => boolean; released: Promise<void> }[] = [];
   const calendars = new Map<string, Map<string, { event: GoogleEvent; deleted: boolean }>>();
   let calendarCount = 0;
 
@@ -73,6 +74,12 @@ export function fakeNetwork() {
     failNext(match: (request: LoggedRequest) => boolean, response: Response) {
       failures.push({ match, response });
     },
+    /** Keeps the next request `match` accepts waiting until the returned function is called. */
+    holdNext(match: (request: LoggedRequest) => boolean): () => void {
+      let release!: () => void;
+      holds.push({ match, released: new Promise((resolve) => (release = resolve)) });
+      return release;
+    },
   };
 
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
@@ -89,6 +96,8 @@ export function fakeNetwork() {
       status: 0,
     };
     requests.push(request);
+    const hold = holds.findIndex(({ match }) => match(request));
+    if (hold !== -1) await holds.splice(hold, 1)[0]!.released;
     const failure = failures.findIndex(({ match }) => match(request));
     const response =
       failure === -1 ? answer(request) : failures.splice(failure, 1)[0]!.response;
