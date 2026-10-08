@@ -167,7 +167,7 @@ export const feeds = pgTable("feeds", {
   token: text("token").notNull(),
 });
 
-export const syncSource = pgEnum("sync_source", ["manual", "extension"]);
+export const syncSource = pgEnum("sync_source", ["manual", "extension", "scheduled"]);
 
 // One row per sync, kept for the dashboard: when the last one ran, how it
 // went, and how many there have been.

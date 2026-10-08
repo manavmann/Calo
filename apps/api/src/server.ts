@@ -11,6 +11,7 @@ import { extension } from "./extension.ts";
 import { feed, feedUrl } from "./feed.ts";
 import { googleConnection } from "./google-connection.ts";
 import { loginLink } from "./login-link.ts";
+import { startScheduler } from "./scheduler.ts";
 import {
   invalidateSession,
   requireSession,
@@ -60,3 +61,4 @@ if (existsSync(webDist)) {
 serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 3000) }, (info) => {
   console.log(`API listening on http://localhost:${info.port}`);
 });
+startScheduler();

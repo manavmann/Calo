@@ -15,6 +15,13 @@
       "when": 1796866062803,
       "tag": "0001_google_sub",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796866603775,
+      "tag": "0002_sync_source_scheduled",
+      "breakpoints": true
     }
   ]
 }
