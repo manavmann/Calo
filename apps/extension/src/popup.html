@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Calo</title>
+    <style>
+      body { width: 300px; margin: 0; padding: 16px; font: 14px/1.4 system-ui, sans-serif; color: #111827; }
+      h1 { margin: 0 0 12px; font-size: 18px; color: #4f46e5; }
+      p { margin: 0 0 8px; }
+      .muted { color: #9ca3af; font-size: 12px; }
+      .error { color: #dc2626; }
+      label { display: block; font-weight: 500; margin-bottom: 4px; }
+      input { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-bottom: 8px; }
+      button { padding: 6px 12px; border: 0; border-radius: 6px; background: #4f46e5; color: white; font-weight: 500; cursor: pointer; }
+      button:disabled { opacity: 0.5; }
+      a { color: #4f46e5; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Calo</h1>
+
+    <section id="unpaired" hidden>
+      <p>Make a pairing code on <a id="calo-link" target="_blank">Calo's Canvas page</a>, then paste it here.</p>
+      <label for="code">Pairing code</label>
+      <input id="code" autocomplete="off" />
+      <button id="pair">Pair</button>
+    </section>
+
+    <section id="paired" hidden>
+      <p>Paired with <strong id="email"></strong></p>
+      <p id="last-sync" class="muted"></p>
+      <button id="sync">Sync now</button>
+    </section>
+
+    <p id="message" class="error"></p>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

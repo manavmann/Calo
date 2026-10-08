@@ -1,0 +1,20 @@
+{
+  "name": "@calo/extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension: reads the student's Canvas calendar feed in the browser and posts its events to Calo.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.13.6",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@calo/core": "workspace:*"
+  }
+}
