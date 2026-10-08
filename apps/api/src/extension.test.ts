@@ -150,6 +150,38 @@ describe("pairing", () => {
   });
 });
 
+describe("CORS", () => {
+  // What Chrome sends before the extension's first POST from its own origin.
+  function preflight(path: string) {
+    return app.request(path, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type",
+      },
+    });
+  }
+
+  it.each(["/api/extension/pair", "/api/extension/ingest"])(
+    "lets the extension's origin POST to %s with a bearer token",
+    async (path) => {
+      const res = await preflight(path);
+      expect(res.status).toBe(204);
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      expect(res.headers.get("access-control-allow-methods")).toBe("POST");
+      expect(res.headers.get("access-control-allow-headers")).toBe("Authorization,Content-Type");
+      // Never with credentials, so no other site's page can use a student's cookies here.
+      expect(res.headers.get("access-control-allow-credentials")).toBeNull();
+    },
+  );
+
+  it("keeps the session-cookie route same-origin", async () => {
+    const res = await preflight("/api/extension/pairing-code");
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
 describe("device auth", () => {
   it.each([
     { name: "no Authorization header", header: undefined },
