@@ -8,8 +8,9 @@
     "demo": "pnpm install && pnpm seed && pnpm dev",
     "stats": "pnpm --filter @calo/api stats",
     "build": "pnpm -r run build",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test"
+    "typecheck": "pnpm -r run typecheck && tsc",
+    "test": "pnpm -r run test",
+    "e2e": "playwright test"
   },
   "engines": {
     "node": ">=24"
@@ -21,5 +22,11 @@
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.5.1"
+  "packageManager": "pnpm@12.5.1",
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.13.6",
+    "typescript": "7.0.2"
+  }
 }

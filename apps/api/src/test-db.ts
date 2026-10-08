@@ -11,7 +11,12 @@ import type { TestProject } from "vitest/node";
 const MIGRATIONS = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 export default async function setup(project: TestProject) {
-  const url = new URL(project.config.env.DATABASE_URL!);
+  await recreateDatabase(project.config.env.DATABASE_URL!);
+}
+
+/** Drops and recreates the database at `databaseUrl`, then runs the migrations. The e2e tests use it too. */
+export async function recreateDatabase(databaseUrl: string): Promise<void> {
+  const url = new URL(databaseUrl);
   const name = url.pathname.slice(1);
   // This drops the database, so it refuses one that isn't clearly for tests.
   if (!name.endsWith("_test")) {

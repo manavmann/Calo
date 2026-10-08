@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // The root's own TypeScript: dev scripts and the end-to-end tests, which
+    // Node and Playwright run from source.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2024", "DOM"],
+    "types": ["node", "chrome"]
+  },
+  "include": ["scripts", "e2e", "playwright.config.ts"]
+}

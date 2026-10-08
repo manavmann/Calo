@@ -146,3 +146,7 @@ vite.config.ts.timestamp-*
 .DS_Store
 .turbo/
 apps/extension/*.zip
+
+# Playwright
+test-results/
+playwright-report/
