@@ -6,5 +6,8 @@ process.loadEnvFile();
 export default defineConfig({
   dialect: "postgresql",
   schema: "./src/schema.ts",
+  // Generated from schema.ts with db:generate, and applied in production with
+  // db:migrate. Development keeps using db:push.
+  out: "./drizzle",
   dbCredentials: { url: process.env.DATABASE_URL! },
 });

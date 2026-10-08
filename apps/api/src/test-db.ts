@@ -1,10 +1,14 @@
 // Vitest's global setup (see vitest.config.ts): runs once before any test
-// file. Recreates the test database from schema.ts, so every run starts empty,
-// with tables that match the current schema.
-import { execFileSync } from "node:child_process";
+// file. Recreates the test database from the migrations in drizzle/, the same
+// ones production runs, so every run starts empty and also checks that the
+// migrations build a schema the code works with.
 import { fileURLToPath } from "node:url";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import type { TestProject } from "vitest/node";
+
+const MIGRATIONS = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 export default async function setup(project: TestProject) {
   const url = new URL(project.config.env.DATABASE_URL!);
@@ -22,20 +26,7 @@ export default async function setup(project: TestProject) {
   await admin`create database ${admin(name)}`;
   await admin.end();
 
-  // The same `drizzle-kit push` as db:push, but given the URL directly, so it
-  // doesn't read drizzle.config.ts and the dev database in .env. (drizzle-kit's
-  // pushSchema API would avoid a child process, but fails in 0.31.11.)
-  const drizzleKit = fileURLToPath(new URL("../node_modules/drizzle-kit/bin.cjs", import.meta.url));
-  execFileSync(
-    process.execPath,
-    [
-      drizzleKit,
-      "push",
-      "--dialect=postgresql",
-      "--schema=./src/schema.ts",
-      `--url=${url.href}`,
-      "--force",
-    ],
-    { cwd: fileURLToPath(new URL("..", import.meta.url)), stdio: "pipe" },
-  );
+  const client = postgres(url.href, { onnotice: () => {} });
+  await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+  await client.end();
 }
