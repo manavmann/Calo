@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dashboard, totals } from "./dashboard.ts";
 import { db } from "./db.ts";
 import { encrypt } from "./encryption.ts";
-import { fakeNetwork } from "./fake-network.ts";
+import { fakeNetwork, GOOGLE_TOKEN_URL } from "./fake-network.ts";
 import { canvasConnections, syncedEvents, syncRuns } from "./schema.ts";
 import { createSession, SESSION_COOKIE } from "./session.ts";
+import { recordSync } from "./sync-run.ts";
 import { toRow } from "./sync.ts";
 import {
   assignment,
@@ -187,9 +188,26 @@ describe("Sync now", () => {
       Response.json({ error: { errors: [{ reason: "backendError" }] } }, { status: 503 }),
     );
     expect(await (await syncNow()).json()).toMatchObject({
+      added: 1,
       error: "Google returned an error. Try again later.",
     });
     expect((await getDashboard()).eventCount).toBe(1);
+  });
+
+  // Two pushes at once would each find no calendar yet and make one. The
+  // first is held at Google mid-push while the second starts.
+  it("runs two syncs for the same student one after the other", async () => {
+    await connectGoogle(userId);
+    const nothing = async () => ({ added: [], changed: [], deleted: [] });
+    const release = network.holdNext(({ url }) => url === GOOGLE_TOKEN_URL);
+    const first = recordSync(userId, "manual", nothing);
+    await vi.waitFor(() => expect(network.googleRequests()).toHaveLength(1));
+    const second = recordSync(userId, "extension", nothing);
+    // Time for the second to run ahead, if it could.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    release();
+    await Promise.all([first, second]);
+    expect(network.google.calendars.size).toBe(1);
   });
 
   it("records a failure that isn't Canvas's or Google's, then lets it through", async () => {

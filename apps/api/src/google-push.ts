@@ -21,7 +21,8 @@ export type PushResult =
  * Brings the student's Calo calendar in Google in line with synced_events.
  * The work comes from google_hash on each row, not from what sync returned:
  * sync has already committed by now, so if a push dies partway, the next one
- * picks up where it stopped. Assumes only one push runs for a user at a time.
+ * picks up where it stopped. Assumes only one push runs for a user at a time,
+ * which recordSync in sync-run.ts sees to.
  */
 export async function pushToGoogle(userId: string): Promise<PushResult> {
   const [connection] = await db

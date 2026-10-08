@@ -2,19 +2,24 @@ import { readFileSync } from "node:fs";
 import { parseCanvasFeed, type CaloEvent } from "@calo/core";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./db.ts";
 import { encrypt } from "./encryption.ts";
 import { extension } from "./extension.ts";
 import { canvasConnections, pairingCodes, syncRuns } from "./schema.ts";
 import { createSession, hashToken, SESSION_COOKIE } from "./session.ts";
 import { lockUser } from "./sync.ts";
-import { daysFromNow, newUser, syncedRows } from "./test-fixtures.ts";
+import { fakeNetwork } from "./fake-network.ts";
+import { connectGoogle, daysFromNow, googleConnectionRow, newUser, syncedRows } from "./test-fixtures.ts";
 
 // Mounted where server.ts mounts it.
 const app = new Hono().route("/api/extension", extension);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 let userId: string;
 let email: string;
@@ -237,6 +242,14 @@ describe("ingest", () => {
       end: null,
       deletedAt: null,
     });
+  });
+
+  it("pushes what it stored to Google Calendar", async () => {
+    const network = fakeNetwork();
+    await connectGoogle(userId);
+    await ingest(token, body([feedAssignment(1), feedAssignment(2)]));
+    const { calendarId } = (await googleConnectionRow(userId))!;
+    expect(network.google.liveEvents(calendarId!)).toEqual(["assignment-1", "assignment-2"]);
   });
 
   it("deletes an event gone from the feed, but not one reported ambiguous", async () => {
