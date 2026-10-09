@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, useApi, type CanvasMethod, type Dashboard as Data, type SyncSummary } from "../api.ts";
 import { Link } from "../router.tsx";
-import { Button, Card, ErrorText, PageTitle, relativeTime } from "../ui.tsx";
+import { Button, Card, ErrorText, Loading, PageTitle, relativeTime } from "../ui.tsx";
 
 const METHOD_LABELS: Record<CanvasMethod, string> = {
   extension: "Connected with the browser extension",
@@ -15,6 +15,7 @@ export function Dashboard() {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   async function syncNow() {
+    if (syncing) return;
     setSyncing(true);
     setSyncError(null);
     try {
@@ -27,8 +28,16 @@ export function Dashboard() {
     }
   }
 
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  // The heading comes first in every state, so it's the same element once the
+  // data arrives and keeps focus if Layout put it there.
+  if (error || !data) {
+    return (
+      <>
+        <PageTitle>Dashboard</PageTitle>
+        {error ? <ErrorText>{error}</ErrorText> : <Loading />}
+      </>
+    );
+  }
 
   const { canvas, google, lastSync, eventCount, totals } = data;
   return (
@@ -61,7 +70,9 @@ export function Dashboard() {
           </p>
         )}
         <div className="mt-4">
-          <Button onClick={syncNow} disabled={syncing || !canvas}>
+          {/* aria-disabled while syncing rather than disabled, which would
+              take focus away from a keyboard user who pressed it. */}
+          <Button onClick={syncNow} disabled={!canvas} aria-disabled={syncing}>
             {syncing ? "Syncing…" : "Sync now"}
           </Button>
           {!canvas && (

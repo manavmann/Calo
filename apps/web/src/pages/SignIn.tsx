@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { buttonClass } from "../ui.tsx";
 
 // What /api/auth/google/callback reports in ?error=.
@@ -10,6 +11,9 @@ const ERRORS: Record<string, string> = {
 
 export function SignIn() {
   const error = new URLSearchParams(window.location.search).get("error");
+  useEffect(() => {
+    document.title = "Sign in · Calo";
+  }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">

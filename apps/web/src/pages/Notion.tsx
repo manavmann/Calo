@@ -1,14 +1,20 @@
 import { useApi, type GoogleConnection } from "../api.ts";
 import { Link } from "../router.tsx";
-import { Card, ErrorText, PageTitle, Steps } from "../ui.tsx";
+import { Card, ErrorText, Loading, PageTitle, Steps } from "../ui.tsx";
 
 // Notion Calendar has no API of its own for this: it shows the calendars of
 // the Google accounts added to it, so Calo's Google calendar is how it gets there.
 export function Notion() {
   const { data, error } = useApi<GoogleConnection>("/api/google");
 
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error || !data) {
+    return (
+      <>
+        <PageTitle>Notion Calendar</PageTitle>
+        {error ? <ErrorText>{error}</ErrorText> : <Loading />}
+      </>
+    );
+  }
 
   return (
     <>

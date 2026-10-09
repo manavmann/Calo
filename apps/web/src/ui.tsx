@@ -1,9 +1,24 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 // The few building blocks every page shares, so they all look the same.
 
-export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl font-semibold text-gray-900">{children}</h1>;
+/**
+ * The page's heading, and its document title. Focusable from script only, so
+ * Layout can move focus here when the page changes.
+ */
+export function PageTitle({ children }: { children: string }) {
+  useEffect(() => {
+    document.title = `${children} · Calo`;
+  }, [children]);
+  return (
+    <h1 tabIndex={-1} className="text-2xl font-semibold text-gray-900">
+      {children}
+    </h1>
+  );
+}
+
+export function Loading() {
+  return <p className="text-sm text-gray-500">Loading…</p>;
 }
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
@@ -22,7 +37,7 @@ const BUTTON_STYLES = {
 };
 
 export function buttonClass(variant: keyof typeof BUTTON_STYLES = "primary"): string {
-  return `inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${BUTTON_STYLES[variant]}`;
+  return `inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 aria-disabled:opacity-50 ${BUTTON_STYLES[variant]}`;
 }
 
 export function Button({
