@@ -113,13 +113,16 @@ function ExtensionPairing() {
           <div className="flex flex-wrap items-center gap-2">
             <code className="break-all rounded bg-gray-100 px-2 py-1 text-sm">{pairing.code}</code>
             <Button variant="secondary" onClick={copy}>
-              {copied ? "Copied" : "Copy"}
+              Copy
             </Button>
-            <span className="text-xs text-gray-500">
-              Works once, until {new Date(pairing.expiresAt).toLocaleTimeString()}.
-            </span>
           </div>
         )}
+        {/* There before any code, so screen readers announce a new code and a
+            copy when this changes, without reading the code itself out. */}
+        <p role="status" className="text-xs text-gray-500">
+          {pairing &&
+            `${copied ? "Copied. " : "Code ready. "}It works once, until ${new Date(pairing.expiresAt).toLocaleTimeString()}.`}
+        </p>
       </div>
     </Card>
   );

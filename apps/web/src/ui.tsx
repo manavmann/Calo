@@ -47,9 +47,10 @@ export function Button({
   return <button type="button" className={buttonClass(variant)} {...props} />;
 }
 
+/** An error, announced by screen readers as soon as it appears. */
 export function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-2 text-sm text-red-600">
+    <p id={id} role="alert" className="mt-2 text-sm text-red-600">
       {children}
     </p>
   );

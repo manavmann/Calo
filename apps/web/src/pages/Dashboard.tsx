@@ -45,24 +45,27 @@ export function Dashboard() {
       <PageTitle>Dashboard</PageTitle>
 
       <Card title="Sync">
-        {lastSync ? (
-          <div className="text-sm text-gray-700">
-            <p>
-              Last synced <time dateTime={lastSync.finishedAt}>{relativeTime(lastSync.finishedAt)}</time>{" "}
-              ({new Date(lastSync.finishedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}).
-            </p>
-            {lastSync.error ? (
-              <p className="mt-1 text-red-600">{lastSync.error}</p>
-            ) : (
-              <p className="mt-1 text-gray-500">
-                {lastSync.added} added, {lastSync.changed} updated, {lastSync.deleted} removed.
+        {/* Announced when a sync finishes and this changes. */}
+        <div role="status">
+          {lastSync ? (
+            <div className="text-sm text-gray-700">
+              <p>
+                Last synced <time dateTime={lastSync.finishedAt}>{relativeTime(lastSync.finishedAt)}</time>{" "}
+                ({new Date(lastSync.finishedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}).
               </p>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-500">Not synced yet.</p>
-        )}
-        <p className="mt-1 text-sm text-gray-500">{eventCount} deadlines and events on your calendars.</p>
+              {lastSync.error ? (
+                <p className="mt-1 text-red-600">{lastSync.error}</p>
+              ) : (
+                <p className="mt-1 text-gray-500">
+                  {lastSync.added} added, {lastSync.changed} updated, {lastSync.deleted} removed.
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">Not synced yet.</p>
+          )}
+          <p className="mt-1 text-sm text-gray-500">{eventCount} deadlines and events on your calendars.</p>
+        </div>
         {canvas?.method === "extension" && (
           <p className="mt-3 text-sm text-gray-500">
             Your Canvas events come from the browser extension. Sync now here updates Google
