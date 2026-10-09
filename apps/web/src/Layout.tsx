@@ -26,14 +26,14 @@ export function Layout({ email, children }: { email: string; children: ReactNode
           <Link to="/" className="text-lg font-semibold text-indigo-600">
             Calo
           </Link>
-          <div className="flex items-center gap-3 text-sm text-gray-500">
-            <span className="truncate">{email}</span>
+          <div className="flex min-w-0 items-center gap-3 text-sm text-gray-500">
+            <span className="break-all">{email}</span>
             <button type="button" onClick={signOut} className="text-gray-700 hover:text-gray-900">
               Sign out
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-3xl gap-4 overflow-x-auto px-4 text-sm">
+        <nav className="mx-auto flex max-w-3xl flex-wrap gap-x-4 px-4 text-sm">
           {NAV.map(({ to, label }) => (
             <Link
               key={to}
