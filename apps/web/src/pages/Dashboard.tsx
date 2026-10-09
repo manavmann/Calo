@@ -39,11 +39,8 @@ export function Dashboard() {
         {lastSync ? (
           <div className="text-sm text-gray-700">
             <p>
-              Last synced{" "}
-              <time dateTime={lastSync.finishedAt} title={new Date(lastSync.finishedAt).toLocaleString()}>
-                {relativeTime(lastSync.finishedAt)}
-              </time>
-              .
+              Last synced <time dateTime={lastSync.finishedAt}>{relativeTime(lastSync.finishedAt)}</time>{" "}
+              ({new Date(lastSync.finishedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}).
             </p>
             {lastSync.error ? (
               <p className="mt-1 text-red-600">{lastSync.error}</p>
