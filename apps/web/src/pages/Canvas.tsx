@@ -104,7 +104,7 @@ function ExtensionPairing() {
             <Button variant="secondary" onClick={copy}>
               {copied ? "Copied" : "Copy"}
             </Button>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500">
               Works once, until {new Date(pairing.expiresAt).toLocaleTimeString()}.
             </span>
           </div>
@@ -158,7 +158,7 @@ function SecretForm(props: {
             autoComplete="off"
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+            className="mt-1 w-full rounded-md border border-gray-500 px-3 py-1.5 text-sm"
           />
         </div>
         <Button type="submit" disabled={busy || !value.trim()}>
