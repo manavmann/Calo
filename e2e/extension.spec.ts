@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { chromium, expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
+import { axeViolations } from "./calo.ts";
 import { API, API_ENV, CANVAS } from "./env.ts";
 import { feedItem, startFakeCanvas } from "./fake-canvas.ts";
 
@@ -71,11 +72,14 @@ let code: string;
 
 test("won't pair until the student is signed in to Canvas, and keeps the code unused", async () => {
   code = await pairingCode();
+  await popup.getByLabel("Pairing code").waitFor();
+  expect(await axeViolations(popup)).toEqual([]);
   await popup.getByLabel("Pairing code").fill(code);
   await popup.getByRole("button", { name: "Pair" }).click();
   await expect(popup.locator("#message")).toHaveText(
     "Sign in to 127.0.0.1 in this browser, then try again.",
   );
+  expect(await axeViolations(popup)).toEqual([]);
   // Nothing reached Calo, so the code still works.
   expect(toCalo).toEqual([]);
 });
@@ -86,6 +90,9 @@ test("pairs with the code, finds the feed with the Canvas session, and syncs", a
 
   await expect(popup.locator("#email")).toHaveText(email);
   await expect(popup.locator("#last-sync")).toContainText("3 added, 0 updated, 0 removed");
+  // The pairing form is gone, so focus moves to what replaced it.
+  await expect(popup.getByRole("button", { name: "Sync now" })).toBeFocused();
+  expect(await axeViolations(popup)).toEqual([]);
   expect(await dashboard()).toMatchObject({
     canvas: { method: "extension" },
     eventCount: 3,
@@ -152,6 +159,8 @@ test("unpairs when the student pairs another extension", async () => {
     "This extension is no longer paired. Make a new code on Calo's Canvas page.",
   );
   await expect(popup.getByLabel("Pairing code")).toBeVisible();
+  await expect(popup.getByLabel("Pairing code")).toBeFocused();
+  expect(await axeViolations(popup)).toEqual([]);
   // Nothing of the student's is left in the browser but that message.
   expect(await worker.evaluate(() => chrome.storage.local.get())).toEqual({
     lastSync: expect.objectContaining({ error: expect.any(String) }),
