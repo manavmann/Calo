@@ -170,6 +170,8 @@ function SecretForm(props: {
             autoComplete="off"
             value={value}
             onChange={(event) => setValue(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
             className="mt-1 w-full rounded-md border border-gray-500 px-3 py-1.5 text-sm"
           />
         </div>
@@ -178,7 +180,7 @@ function SecretForm(props: {
           {busy ? "Connecting…" : "Connect"}
         </Button>
       </form>
-      {error && <ErrorText>{error}</ErrorText>}
+      {error && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
     </Card>
   );
 }

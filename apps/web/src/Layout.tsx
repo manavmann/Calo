@@ -51,6 +51,7 @@ export function Layout({ email, children }: { email: string; children: ReactNode
             <Link
               key={to}
               to={to}
+              aria-current={path === to ? "page" : undefined}
               className={`whitespace-nowrap border-b-2 py-2 ${
                 path === to
                   ? "border-indigo-600 text-indigo-600"
