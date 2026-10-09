@@ -109,6 +109,7 @@ export function fakeNetwork() {
     const { origin, pathname } = new URL(url);
     if (origin === "https://canvas.sfu.ca") {
       if (pathname === "/api/v1/planner/items") return Response.json(network.canvas.items);
+      if (pathname === "/api/v1/users/self") return Response.json({ id: 1, name: "Alex Student" });
       if (pathname.startsWith("/feeds/calendars/")) return new Response(network.canvas.feed);
     }
     if (url === GOOGLE_TOKEN_URL) return token(body);
