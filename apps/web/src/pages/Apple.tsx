@@ -68,7 +68,7 @@ export function Apple() {
                   setCopied(true);
                 }}
               >
-                {copied ? "Copied" : "Copy URL"}
+                Copy URL
               </Button>
               <a href={url.replace(/^https?:/, "webcal:")} className={buttonClass("secondary")}>
                 Open in Apple Calendar
@@ -77,6 +77,9 @@ export function Apple() {
                 Make a new URL
               </Button>
             </div>
+            <p role="status" className="text-sm text-gray-500">
+              {copied && "Copied to the clipboard."}
+            </p>
           </div>
         ) : (
           <Button onClick={makeUrl}>Make my feed URL</Button>
