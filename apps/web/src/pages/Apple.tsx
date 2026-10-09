@@ -50,7 +50,11 @@ export function Apple() {
         </p>
         {url ? (
           <div className="space-y-3">
+            <label htmlFor="feed-url" className="block text-sm font-medium text-gray-700">
+              Feed URL
+            </label>
             <input
+              id="feed-url"
               ref={urlField}
               readOnly
               value={url}
