@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { api, useApi, type CanvasConnection, type CanvasMethod } from "../api.ts";
-import { Button, Card, ErrorText, PageTitle, Steps } from "../ui.tsx";
+import { Button, Card, ErrorText, Loading, PageTitle, Steps } from "../ui.tsx";
 
 const METHOD_NAMES: Record<CanvasMethod, string> = {
   extension: "the browser extension",
@@ -10,35 +10,46 @@ const METHOD_NAMES: Record<CanvasMethod, string> = {
 
 export function Canvas() {
   const { data, error, reload } = useApi<CanvasConnection>("/api/canvas/connection");
+  const status = useRef<HTMLDivElement>(null);
 
   async function disconnect() {
     if (!confirm("Disconnect Canvas? Your calendars keep what's there but stop updating.")) return;
     await api("/api/canvas/connection", { method: "DELETE" });
+    // The button is about to go, so focus moves to what replaces it.
+    status.current?.focus();
     await reload();
   }
 
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error || !data) {
+    return (
+      <>
+        <PageTitle>Canvas</PageTitle>
+        {error ? <ErrorText>{error}</ErrorText> : <Loading />}
+      </>
+    );
+  }
 
   return (
     <>
       <PageTitle>Canvas</PageTitle>
       <Card>
-        {data.connected ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <p className="text-gray-700">
-              Connected with {METHOD_NAMES[data.method]} since{" "}
-              {new Date(data.connectedAt).toLocaleDateString()}. Connecting another way replaces it.
+        <div ref={status} tabIndex={-1}>
+          {data.connected ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <p className="text-gray-700">
+                Connected with {METHOD_NAMES[data.method]} since{" "}
+                {new Date(data.connectedAt).toLocaleDateString()}. Connecting another way replaces it.
+              </p>
+              <Button variant="danger" onClick={disconnect}>
+                Disconnect
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-700">
+              Not connected. Choose one of the ways below. The browser extension is the easiest.
             </p>
-            <Button variant="danger" onClick={disconnect}>
-              Disconnect
-            </Button>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-700">
-            Not connected. Choose one of the ways below. The browser extension is the easiest.
-          </p>
-        )}
+          )}
+        </div>
       </Card>
       <ExtensionPairing />
       <SecretForm
@@ -127,6 +138,7 @@ function SecretForm(props: {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || !value.trim()) return;
     setBusy(true);
     setError(null);
     try {
@@ -161,7 +173,8 @@ function SecretForm(props: {
             className="mt-1 w-full rounded-md border border-gray-500 px-3 py-1.5 text-sm"
           />
         </div>
-        <Button type="submit" disabled={busy || !value.trim()}>
+        {/* Never disabled: that would take focus from a keyboard user who just pressed it. */}
+        <Button type="submit" aria-disabled={busy || !value.trim()}>
           {busy ? "Connecting…" : "Connect"}
         </Button>
       </form>

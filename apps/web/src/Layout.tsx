@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { api } from "./api.ts";
 import { Link, usePath } from "./router.tsx";
 
@@ -12,6 +12,19 @@ const NAV = [
 
 export function Layout({ email, children }: { email: string; children: ReactNode }) {
   const path = usePath();
+
+  // A new page replaces the content without a page load, so nothing would
+  // tell a screen reader it changed, and focus would stay on the link. Moving
+  // focus to the new page's heading does both. Not on the first render: that
+  // is a real page load.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    document.querySelector<HTMLElement>("main h1")?.focus();
+  }, [path]);
 
   async function signOut() {
     await api("/api/logout", { method: "POST" });

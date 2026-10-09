@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, useApi } from "../api.ts";
-import { Button, buttonClass, Card, ErrorText, PageTitle, Steps } from "../ui.tsx";
+import { Button, buttonClass, Card, ErrorText, Loading, PageTitle, Steps } from "../ui.tsx";
 
 export function Apple() {
   const { data, error, reload } = useApi<{ path: string | null }>("/api/feed");
   const [copied, setCopied] = useState(false);
+  const urlField = useRef<HTMLInputElement>(null);
+  // Set when a new URL is on its way, so it gets focus once it's shown: the
+  // first time, the button that made it is gone by then.
+  const focusUrl = useRef(false);
+  useEffect(() => {
+    if (focusUrl.current && urlField.current) {
+      focusUrl.current = false;
+      urlField.current.focus();
+    }
+  }, [data?.path]);
 
   async function makeUrl() {
     if (
@@ -15,11 +25,18 @@ export function Apple() {
     }
     await api("/api/feed", { method: "POST" });
     setCopied(false);
+    focusUrl.current = true;
     await reload();
   }
 
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error || !data) {
+    return (
+      <>
+        <PageTitle>Apple Calendar</PageTitle>
+        {error ? <ErrorText>{error}</ErrorText> : <Loading />}
+      </>
+    );
+  }
 
   // The API gives a path; the app is served from the same origin as the feed.
   const url = data.path && `${window.location.origin}${data.path}`;
@@ -34,6 +51,7 @@ export function Apple() {
         {url ? (
           <div className="space-y-3">
             <input
+              ref={urlField}
               readOnly
               value={url}
               onFocus={(event) => event.target.select()}

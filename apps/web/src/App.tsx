@@ -8,6 +8,7 @@ import { Google } from "./pages/Google.tsx";
 import { Notion } from "./pages/Notion.tsx";
 import { SignIn } from "./pages/SignIn.tsx";
 import { usePath } from "./router.tsx";
+import { PageTitle } from "./ui.tsx";
 
 const PAGES: Record<string, () => React.JSX.Element> = {
   "/": Dashboard,
@@ -43,5 +44,10 @@ export function App() {
 }
 
 function NotFound() {
-  return <p className="text-gray-600">There's no page here.</p>;
+  return (
+    <>
+      <PageTitle>Page not found</PageTitle>
+      <p className="text-gray-600">There's no page here.</p>
+    </>
+  );
 }

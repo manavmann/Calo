@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import { api, useApi, type GoogleConnection } from "../api.ts";
-import { Button, buttonClass, Card, ErrorText, PageTitle } from "../ui.tsx";
+import { Button, buttonClass, Card, ErrorText, Loading, PageTitle } from "../ui.tsx";
 
 // What /api/google/callback reports in ?error=.
 const CALLBACK_ERRORS: Record<string, string> = {
@@ -14,15 +15,24 @@ export function Google() {
   const { data, error, reload } = useApi<GoogleConnection>("/api/google");
   const params = new URLSearchParams(window.location.search);
   const callbackError = params.get("error");
+  const status = useRef<HTMLDivElement>(null);
 
   async function disconnect() {
     if (!confirm("Disconnect Google Calendar? Calo deletes its calendar from your account.")) return;
     await api("/api/google", { method: "DELETE" });
+    // The button is about to go, so focus moves to what replaces it.
+    status.current?.focus();
     await reload();
   }
 
-  if (error) return <ErrorText>{error}</ErrorText>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error || !data) {
+    return (
+      <>
+        <PageTitle>Google Calendar</PageTitle>
+        {error ? <ErrorText>{error}</ErrorText> : <Loading />}
+      </>
+    );
+  }
 
   return (
     <>
@@ -42,7 +52,7 @@ export function Google() {
           Calo makes a calendar called “Calo” in your Google account and keeps your Canvas
           deadlines on it. It can only see and change that one calendar, none of your others.
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+        <div ref={status} tabIndex={-1} className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           {data.connected ? (
             <>
               <span className={data.needsReconnect ? "text-red-600" : "text-gray-700"}>
