@@ -26,7 +26,7 @@ export function SignIn() {
         <a href="/api/auth/google" className={`${buttonClass()} mt-6 w-full justify-center`}>
           Sign in with Google
         </a>
-        <p className="mt-4 text-xs text-gray-400">
+        <p className="mt-4 text-xs text-gray-500">
           Calo only learns your email address from Google.
         </p>
       </div>

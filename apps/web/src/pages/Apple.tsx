@@ -37,7 +37,7 @@ export function Apple() {
               readOnly
               value={url}
               onFocus={(event) => event.target.select()}
-              className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 font-mono text-xs"
+              className="w-full rounded-md border border-gray-500 bg-gray-50 px-3 py-1.5 font-mono text-xs"
             />
             <div className="flex flex-wrap gap-2">
               <Button

@@ -108,7 +108,7 @@ function Connection({ to, name, status }: { to: string; name: string; status: st
     <li className="flex items-center justify-between py-2">
       <div>
         <p className="font-medium text-gray-900">{name}</p>
-        <p className={status ? "text-gray-500" : "text-gray-400"}>{status ?? "Not connected"}</p>
+        <p className="text-gray-500">{status ?? "Not connected"}</p>
       </div>
       <Link to={to} className="text-indigo-600 hover:underline">
         {status ? "Manage" : "Connect"}
@@ -120,7 +120,7 @@ function Connection({ to, name, status }: { to: string; name: string; status: st
 function Total({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-gray-400">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-gray-500">{label}</dt>
       <dd className="text-2xl font-semibold text-gray-900">{value.toLocaleString()}</dd>
     </div>
   );
