@@ -44,6 +44,9 @@ to a "Calo" calendar in their Google account.
 it has to be up (`docker compose up -d`); they use their own `calo_test`
 database, which is recreated on every run and never touches the one above.
 `pnpm --filter @calo/api db:studio` opens a browser view of the database.
+`pnpm coverage` runs every package's tests at once and reports line coverage
+for core, the API and the web app, failing below each package's floor in
+`vitest.config.ts`.
 
 ## Google
 

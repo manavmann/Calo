@@ -10,6 +10,7 @@
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck && tsc",
     "test": "pnpm -r run test",
+    "coverage": "vitest run --coverage",
     "e2e": "playwright test"
   },
   "engines": {
@@ -28,6 +29,8 @@
     "@playwright/test": "1.65.2",
     "@types/chrome": "0.3.10",
     "@types/node": "24.13.6",
-    "typescript": "7.0.2"
+    "@vitest/coverage-v8": "5.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.0.1"
   }
 }
