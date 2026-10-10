@@ -26,6 +26,16 @@ export const FEED_FUTURE_DAYS = 366;
 
 type SyncResult = { added: string[]; changed: string[]; deleted: string[] };
 
+/**
+ * How long a sync spent on each half, for `pnpm bench:sync`: the pull from
+ * Canvas (requests, reading the response, normalizing), and the diff and
+ * write to the database.
+ */
+export interface SyncTimings {
+  canvasMs?: number;
+  applyMs?: number;
+}
+
 /** What a pull from Canvas found, and where a missing event counts as deleted. */
 interface Pull {
   events: CaloEvent[];
@@ -37,7 +47,7 @@ interface Pull {
  * Brings the user's synced_events in line with Canvas, and returns the ids
  * the calendar has to add, update, or remove. Unchanged rows aren't written.
  */
-export async function syncUser(userId: string): Promise<SyncResult> {
+export async function syncUser(userId: string, timings?: SyncTimings): Promise<SyncResult> {
   const [connection] = await db
     .select()
     .from(canvasConnections)
@@ -55,8 +65,15 @@ export async function syncUser(userId: string): Promise<SyncResult> {
   // call. A Canvas error throws here, before anything is written, so a failed
   // pull can't look like every event was deleted. The secret is there for a
   // token or feed: schema.ts checks it.
+  const pulling = performance.now();
   const pull = await pullFromCanvas(connection.method, decrypt(connection.secret!, userId));
-  return applyPull(userId, pull);
+  const applying = performance.now();
+  const result = await applyPull(userId, pull);
+  if (timings) {
+    timings.canvasMs = applying - pulling;
+    timings.applyMs = performance.now() - applying;
+  }
+  return result;
 }
 
 /**

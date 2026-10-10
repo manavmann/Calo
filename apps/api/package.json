@@ -16,7 +16,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sample": "node --env-file=.env scripts/sample.ts",
-    "stats": "node --env-file=.env scripts/stats.ts"
+    "stats": "node --env-file=.env scripts/stats.ts",
+    "bench:sync": "node --env-file=.env scripts/bench-sync.ts"
   },
   "dependencies": {
     "@calo/core": "workspace:*",
