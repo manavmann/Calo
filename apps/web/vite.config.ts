@@ -11,6 +11,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Off, so a CORS preflight reaches the API like any other request. Left
+    // on, Vite answers preflights itself, without the headers the API sends
+    // the extension, and the browser blocks the extension's calls.
+    cors: false,
     proxy: { "/api": api, "/f": api },
   },
 });
