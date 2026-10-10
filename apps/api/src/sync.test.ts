@@ -44,6 +44,16 @@ describe("syncUser", () => {
     expect(await syncUser(id)).toEqual({ added: [], changed: [], deleted: [] });
   });
 
+  it("reports how long the pull and the apply took, when asked", async () => {
+    const { id } = await newUser();
+    await connectCanvas(id);
+    network.canvas.items = [assignment(1)];
+    const timings: { canvasMs?: number; applyMs?: number } = {};
+    await syncUser(id, timings);
+    expect(timings.canvasMs).toBeGreaterThan(0);
+    expect(timings.applyMs).toBeGreaterThan(0);
+  });
+
   // Every column changes, so a wrong column name in the upsert's excluded.*
   // shows up here. Only running against real Postgres can catch that.
   it("updates every column of an item that changed on Canvas", async () => {
