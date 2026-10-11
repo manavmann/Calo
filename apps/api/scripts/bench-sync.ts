@@ -4,7 +4,9 @@
 // The student must have connected Canvas with an access token in the web app.
 // Runs RUNS syncs, PAUSE_MS apart, and reports the median and 95th percentile
 // of each sync's total time, Canvas pull and database apply, and how many
-// requests each sync sent Canvas. Only local databases, like the other dev scripts.
+// requests each sync sent Canvas, and how many new connections (TCP and TLS)
+// they needed. Only local databases, like the other dev scripts.
+import { subscribe } from "node:diagnostics_channel";
 import { cpus, release, totalmem, type } from "node:os";
 import { readFileSync, writeFileSync } from "node:fs";
 import { CanvasError } from "@calo/core";
@@ -38,6 +40,14 @@ if (student?.method !== "token") {
 // Counts the requests each sync sends Canvas. Only the count: the URLs carry
 // nothing secret for the planner, but nothing about them is printed anyway.
 let canvasRequests = 0;
+// And the connections fetch had to open for them. fetch keeps connections
+// alive between requests, so after the first sync this shows whether Canvas
+// let the last one stay open.
+let newConnections = 0;
+subscribe("undici:client:connected", (message) => {
+  const { connectParams } = message as { connectParams: { host: string } };
+  if (connectParams.host === "canvas.sfu.ca") newConnections++;
+});
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   if (new URL(input instanceof Request ? input.url : input).origin === "https://canvas.sfu.ca") {
@@ -51,10 +61,12 @@ interface Run {
   canvasMs: number;
   applyMs: number;
   requests: number;
+  connections: number;
 }
 const runs: Run[] = [];
 for (let i = 1; i <= RUNS; i++) {
   canvasRequests = 0;
+  newConnections = 0;
   const timings: SyncTimings = {};
   const started = performance.now();
   try {
@@ -71,9 +83,12 @@ for (let i = 1; i <= RUNS; i++) {
     canvasMs: timings.canvasMs!,
     applyMs: timings.applyMs!,
     requests: canvasRequests,
+    connections: newConnections,
   };
   runs.push(run);
-  console.log(`run ${String(i).padStart(2)}: ${ms(run.totalMs)} total, ${run.requests} Canvas request(s)`);
+  console.log(
+    `run ${String(i).padStart(2)}: ${ms(run.totalMs)} total, ${run.requests} Canvas request(s), ${run.connections} new connection(s)`,
+  );
   if (i < RUNS) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
 }
 
@@ -103,12 +118,14 @@ const report = `Measured ${new Date().toISOString().slice(0, 10)} by \`pnpm benc
 | Database apply | ${ms(median(runs.map((r) => r.applyMs)))} | ${ms(p95(runs.map((r) => r.applyMs)))} |
 | Canvas API requests | ${median(runs.map((r) => r.requests))} | ${p95(runs.map((r) => r.requests))} |
 
+New connections to Canvas, by run: ${runs.map((r) => r.connections).join(", ")}.
+
 <details>
 <summary>Every run</summary>
 
-| Run | Total | Canvas pull | Database apply | Canvas requests |
-| --- | --- | --- | --- | --- |
-${runs.map((r, i) => `| ${i + 1} | ${ms(r.totalMs)} | ${ms(r.canvasMs)} | ${ms(r.applyMs)} | ${r.requests} |`).join("\n")}
+| Run | Total | Canvas pull | Database apply | Canvas requests | New connections |
+| --- | --- | --- | --- | --- | --- |
+${runs.map((r, i) => `| ${i + 1} | ${ms(r.totalMs)} | ${ms(r.canvasMs)} | ${ms(r.applyMs)} | ${r.requests} | ${r.connections} |`).join("\n")}
 
 </details>`;
 
