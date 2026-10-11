@@ -140,7 +140,7 @@ test("Sync now removes what's gone from the feed", async () => {
 });
 
 test("finds the feed again when the student resets its URL in Canvas", async () => {
-  canvas.feedToken = "ResetFeed456";
+  canvas.feedToken = "ResetFeedAbc";
   await popup.getByRole("button", { name: "Sync now" }).click();
   await expect(popup.locator("#last-sync")).toContainText("0 added, 0 updated, 0 removed");
   await expect(popup.locator("#message")).toHaveText("");
