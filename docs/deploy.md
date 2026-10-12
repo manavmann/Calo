@@ -9,6 +9,13 @@ any new migrations (`db:migrate`), then starts the API.
 
 1. Create a project with a **PostgreSQL** database and a service from this
    GitHub repository. Railway builds it with the `Dockerfile`.
+   In the service's settings, leave **Root Directory** blank (the Dockerfile
+   needs the whole repo) and **Custom Start Command** empty. `railway.json`
+   sets the start command, which applies migrations and then starts the API;
+   a start command typed into the dashboard, such as the
+   `pnpm --filter @calo/api start` Railway's monorepo detection suggests,
+   would skip the migrations. Run one replica: the scheduler runs inside the
+   process.
 2. Give the service a public domain (Settings > Networking), e.g.
    `https://calo-production.up.railway.app`.
 3. Set the service's variables:

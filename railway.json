@@ -1,5 +1,9 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "build": { "builder": "DOCKERFILE" },
-  "deploy": { "healthcheckPath": "/", "restartPolicyType": "ON_FAILURE" }
+  "deploy": {
+    "startCommand": "sh -c 'pnpm --filter @calo/api db:migrate && pnpm --filter @calo/api start'",
+    "healthcheckPath": "/",
+    "restartPolicyType": "ON_FAILURE"
+  }
 }
