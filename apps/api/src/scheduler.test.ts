@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./db.ts";
 import { fakeNetwork } from "./fake-network.ts";
-import { runDueSyncs } from "./scheduler.ts";
+import { maskCredentials, runDueSyncs } from "./scheduler.ts";
 import { canvasConnections, syncRuns } from "./schema.ts";
 import { recordSync } from "./sync-run.ts";
 import { assignment, connectCanvas, newUser, syncedRows } from "./test-fixtures.ts";
@@ -75,5 +75,40 @@ describe("runDueSyncs", () => {
       { error: "Canvas no longer recognizes your feed URL. Connect Canvas again." },
     ]);
     expect(await runsOf(next)).toMatchObject([{ error: null }]);
+  });
+});
+
+describe("failure logs", () => {
+  it("give the message and stack of a sync that threw, with credentials masked", async () => {
+    const userId = (await newUser()).id;
+    const secret = randomUUID().replaceAll("-", "");
+    const feedPath = `/feeds/calendars/user_${secret}.ics`;
+    await connectCanvas(userId, "feed", `https://canvas.sfu.ca${feedPath}`);
+    // A failure that isn't Canvas's, quoting the feed URL and a connection string.
+    const fakeFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string, init?: RequestInit) =>
+      input.endsWith(feedPath)
+        ? Promise.reject(
+            new TypeError(`fetch failed: https://canvas.sfu.ca${feedPath} via postgres://calo:hunter2@db:5432/calo`),
+          )
+        : fakeFetch(input, init),
+    );
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await runDueSyncs();
+    const line = errors.mock.calls.map((call) => call.join(" ")).find((text) => text.includes(userId))!;
+    errors.mockRestore();
+    expect(line).toContain("TypeError: fetch failed");
+    expect(line).toMatch(/\n\s+at /);
+    expect(line).not.toContain(secret);
+    expect(line).not.toContain("hunter2");
+  });
+
+  it("mask connection-string passwords, feed secrets and bearer tokens", () => {
+    expect(
+      maskCredentials(
+        "postgres://user:pa55@host/db https://canvas.sfu.ca/feeds/calendars/user_AbC123.ics Bearer abc.def",
+      ),
+    ).toBe("postgres://user:***@host/db https://canvas.sfu.ca/feeds/calendars/user_***.ics Bearer ***");
   });
 });
