@@ -82,6 +82,7 @@ Canvas; see [docs/performance.md](docs/performance.md).
 - [Accessibility](docs/accessibility.md): the WCAG 2.2 AA audit and its fixes
 - [Performance](docs/performance.md): sync timing and method
 - [Google setup](docs/google-setup.md): the OAuth client for local development
+- [Deploying](docs/deploy.md): Railway, its variables, and Google for a new origin
 - [Chrome Web Store listing](docs/chrome-web-store.md) and
   [privacy policy](docs/privacy.md)
 
