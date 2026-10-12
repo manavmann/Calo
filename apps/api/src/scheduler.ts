@@ -39,9 +39,9 @@ export async function runDueSyncs(now = Date.now()): Promise<string[]> {
     try {
       await runSync(userId, "scheduled");
     } catch (err) {
-      // Already recorded on the user's sync run. Logged without the error's
-      // details, which could quote a request; one user's failure doesn't stop the rest.
-      console.error(`Scheduled sync failed for user ${userId}: ${(err as Error).name}`);
+      // Already recorded on the user's sync run; one user's failure doesn't
+      // stop the rest.
+      logFailure(`Scheduled sync failed for user ${userId}`, err);
     }
   }
   return due.map(({ userId }) => userId);
@@ -57,11 +57,27 @@ export function startScheduler(): void {
     try {
       await runDueSyncs();
     } catch (err) {
-      console.error(`Scheduled syncs couldn't start: ${(err as Error).name}`);
+      logFailure("Scheduled syncs couldn't start", err);
     } finally {
       checking = false;
     }
   };
   void check();
   setInterval(check, CHECK_EVERY_MS);
+}
+
+// The error's message and stack, so a failure can be traced from the logs,
+// with anything shaped like a credential masked first: an error can quote a
+// request or a connection string.
+function logFailure(context: string, err: unknown): void {
+  const detail = err instanceof Error ? (err.stack ?? `${err.name}: ${err.message}`) : String(err);
+  console.error(`${context}: ${maskCredentials(detail)}`);
+}
+
+/** `text` with connection-string passwords, feed URL secrets and bearer tokens replaced by ***. */
+export function maskCredentials(text: string): string {
+  return text
+    .replace(/(\/\/[^/\s:@]+:)[^@\s]+@/g, "$1***@")
+    .replace(/(\/feeds\/calendars\/user_)[A-Za-z0-9]+/g, "$1***")
+    .replace(/(Bearer\s+)\S+/gi, "$1***");
 }
