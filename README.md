@@ -1,4 +1,7 @@
 # Calo
+
+[![CI](https://github.com/manavmann/Calo/actions/workflows/ci.yml/badge.svg)](https://github.com/manavmann/Calo/actions/workflows/ci.yml)
+
 Syncs Canvas due dates to Google, Apple, and Notion Calendar.
 
 ## Run it locally

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # Same image and credentials as docker-compose.yml. The tests make their
+      # own databases (calo_test, calo_e2e_test) on it.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: calo
+          POSTGRES_PASSWORD: calo
+          POSTGRES_DB: calo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U calo"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # Every package's tests, failing below any package's coverage floor.
+      - run: pnpm coverage
+      - run: pnpm exec playwright install --with-deps chromium
+      # The extension against a fake Canvas, and the axe checks.
+      - run: pnpm e2e
