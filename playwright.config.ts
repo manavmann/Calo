@@ -10,8 +10,10 @@ export default defineConfig({
   // One API and one database, shared by every test.
   workers: 1,
   globalSetup: "./e2e/global-setup.ts",
+  // The web app is built first: the API only serves apps/web/dist if it's
+  // there when it starts, and Playwright starts this before globalSetup.
   webServer: {
-    command: "node apps/api/src/server.ts",
+    command: "pnpm --filter @calo/web build && node apps/api/src/server.ts",
     url: `${API}/api/me`,
     env: API_ENV,
   },
