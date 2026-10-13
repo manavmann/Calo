@@ -74,8 +74,10 @@ Measured line coverage is 92% overall (core 99%, API 88%, web 97%). CI
 enforces it with a floor for each package at its measured figure, in
 `vitest.config.ts`, alongside typecheck and the end-to-end tests.
 
-`pnpm bench:sync you@sfu.ca` times the access-token sync against the real
-Canvas; see [docs/performance.md](docs/performance.md).
+Each sync is a single Canvas API request: a 665 ms median on the deployed
+server (Railway, US East) and 606 ms from a development laptop, with about
+9 ms of database work and the rest waiting on Canvas. `pnpm bench:sync`
+measures it; see [docs/performance.md](docs/performance.md).
 
 ## Docs
 

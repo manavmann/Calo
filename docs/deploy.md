@@ -32,6 +32,11 @@ any new migrations (`db:migrate`), then starts the API.
    the OAuth client: `<APP_ORIGIN>/api/auth/google/callback` and
    `<APP_ORIGIN>/api/google/callback`.
 
+Railway warns that `railway.json` config files are deprecated. They keep
+working until 2027-01-01; before then the start command, health check path and
+restart policy in it have to move to whatever Railway replaces them with,
+keeping the start command that runs the migrations.
+
 Losing `ENCRYPTION_KEY` makes every stored Canvas and Google token unreadable,
 so keep it in Railway's variables and nowhere else.
 
