@@ -8,6 +8,8 @@ SFU's Canvas to Google Calendar through the Calendar API, to Apple Calendar
 (or any calendar app) through a private ICS feed, and to Notion Calendar
 through Google Calendar.
 
+**Live:** <https://caloapi-production.up.railway.app>
+
 ![The Calo dashboard](docs/screenshot.png)
 
 ## Features
@@ -83,8 +85,8 @@ Canvas; see [docs/performance.md](docs/performance.md).
 - [Performance](docs/performance.md): sync timing and method
 - [Google setup](docs/google-setup.md): the OAuth client for local development
 - [Deploying](docs/deploy.md): Railway, its variables, and Google for a new origin
-- [Chrome Web Store listing](docs/chrome-web-store.md) and
-  [privacy policy](docs/privacy.md)
+- [Chrome Web Store listing](docs/chrome-web-store.md) and the
+  [privacy policy](https://caloapi-production.up.railway.app/privacy)
 
 ## License
 
