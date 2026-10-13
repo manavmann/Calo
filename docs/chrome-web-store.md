@@ -1,9 +1,15 @@
 # Chrome Web Store listing
 
 What goes into the Chrome Web Store developer dashboard for the extension.
-The package comes from `CALO_ORIGIN=https://<deployed origin> pnpm --filter
-@calo/extension package`, which writes `apps/extension/calo-extension-<version>.zip`.
-The version is `apps/extension/package.json`'s.
+
+**Package:** built for the deployed Calo with
+
+```sh
+CALO_ORIGIN=https://caloapi-production.up.railway.app pnpm --filter @calo/extension package
+```
+
+which writes `apps/extension/calo-extension-<version>.zip`. The version is
+`apps/extension/package.json`'s; raise it for each new upload.
 
 ## Store listing
 
@@ -31,9 +37,11 @@ and your feed's private URL never leave your browser.
 
 **Language:** English
 
-**Icons and images:** `apps/extension/icons/128.png` for the store icon. The
-store also needs at least one 1280x800 screenshot of the popup and the
-Calo dashboard.
+**Store icon:** `apps/extension/icons/128.png`.
+
+**Screenshots** (1280x800): `docs/store/popup-1280x800.png` (the popup,
+paired, with a sample account) and `docs/store/dashboard-1280x800.png` (the
+dashboard of the sample student from `pnpm seed`).
 
 ## Privacy
 
