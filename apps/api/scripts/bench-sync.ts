@@ -1,11 +1,14 @@
 // Times the access-token sync for a real student, against the real Canvas:
 //   pnpm bench:sync you@sfu.ca            print the results
 //   pnpm bench:sync you@sfu.ca --write    also put them in docs/performance.md
+// On a deployed server, add --allow-remote-database to run it against that
+// server's database.
 // The student must have connected Canvas with an access token in the web app.
 // Runs RUNS syncs, PAUSE_MS apart, and reports the median and 95th percentile
 // of each sync's total time, Canvas pull and database apply, and how many
 // requests each sync sent Canvas, and how many new connections (TCP and TLS)
-// they needed. Only local databases, like the other dev scripts.
+// they needed. It changes nothing a normal sync wouldn't, but like the other
+// dev scripts it only touches a local database unless told otherwise.
 import { subscribe } from "node:diagnostics_channel";
 import { cpus, release, totalmem, type } from "node:os";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,11 +23,13 @@ const RUNS = 30;
 const PAUSE_MS = 1000;
 const DOC = new URL("../../../docs/performance.md", import.meta.url);
 
-assertLocalDatabase();
+if (!process.argv.includes("--allow-remote-database")) {
+  assertLocalDatabase();
+}
 
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email || email.startsWith("--")) {
-  console.error("Usage: pnpm bench:sync you@sfu.ca [--write]");
+  console.error("Usage: pnpm bench:sync you@sfu.ca [--write] [--allow-remote-database]");
   process.exit(1);
 }
 const [student] = await db
@@ -109,7 +114,7 @@ const report = `Measured ${new Date().toISOString().slice(0, 10)} by \`pnpm benc
 | Memory | ${Math.round(totalmem() / 2 ** 30)} GB |
 | OS | ${type()} ${release()} |
 | Node.js | ${process.version} |
-| PostgreSQL | ${version!.server_version}, local (Docker) |
+| PostgreSQL | ${version!.server_version}, at ${db.$client.options.host.join(", ")} |
 
 | Per sync | Median | p95 |
 | --- | --- | --- |
