@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -63,6 +64,21 @@ describe("App", () => {
     // Back goes back, as with real pages.
     window.history.back();
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+  });
+
+  // StrictMode runs effects twice, as the dev server does.
+  it("leaves focus alone on the first page, even under StrictMode", async () => {
+    fakeApi({
+      "GET /api/me": { json: { id: "u1", email: "student@sfu.ca" } },
+      "GET /api/dashboard": { json: dashboard },
+    });
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    await screen.findByRole("heading", { name: "Dashboard" });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("leaves a modified click to the browser, for opening in a new tab", async () => {

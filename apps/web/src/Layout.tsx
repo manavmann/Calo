@@ -15,14 +15,13 @@ export function Layout({ email, children }: { email: string; children: ReactNode
 
   // A new page replaces the content without a page load, so nothing would
   // tell a screen reader it changed, and focus would stay on the link. Moving
-  // focus to the new page's heading does both. Not on the first render: that
-  // is a real page load.
-  const firstRender = useRef(true);
+  // focus to the new page's heading does both. Only when the path changes:
+  // the first page is a real page load. Compared with the path last shown,
+  // rather than a first-render flag, because StrictMode runs effects twice.
+  const shownPath = useRef(path);
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (shownPath.current === path) return;
+    shownPath.current = path;
     document.querySelector<HTMLElement>("main h1")?.focus();
   }, [path]);
 
