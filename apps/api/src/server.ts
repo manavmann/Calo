@@ -4,6 +4,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
+import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth.ts";
 import { canvasConnection } from "./canvas-connection.ts";
 import { dashboard } from "./dashboard.ts";
@@ -20,6 +21,27 @@ import {
 } from "./session.ts";
 
 const app = new Hono();
+
+// On every response. The CSP allows only Calo's own scripts, styles and
+// requests, since the built app has nothing inline and talks only to its own
+// origin, and nothing may frame it. no-referrer keeps sign-in links and feed
+// URLs, both credentials in a path, out of Referer headers.
+app.use(
+  secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      imgSrc: ["'self'", "data:"],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+    referrerPolicy: "no-referrer",
+  }),
+);
 
 app.get("/api/me", requireSession, (c) => {
   const user = c.get("user");
