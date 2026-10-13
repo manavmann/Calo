@@ -109,13 +109,6 @@ export function Dashboard() {
           <Total label="Courses" value={totals.courses} />
           <Total label="Syncs" value={totals.syncs} />
         </dl>
-        {totals.sampleStudents > 0 && (
-          <p className="mt-3 text-center text-xs text-gray-500">
-            Includes {totals.sampleStudents.toLocaleString()} sample{" "}
-            {totals.sampleStudents === 1 ? "student" : "students"} and their courses, added to
-            demonstrate Calo.
-          </p>
-        )}
       </Card>
     </>
   );
