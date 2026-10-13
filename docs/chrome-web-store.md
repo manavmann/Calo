@@ -43,6 +43,11 @@ and your feed's private URL never leave your browser.
 paired, with a sample account) and `docs/store/dashboard-1280x800.png` (the
 dashboard of the sample student from `pnpm seed`).
 
+## Distribution
+
+**Visibility:** Unlisted. The extension installs from its store link, which
+Calo's Canvas page and README can share, and doesn't appear in search.
+
 ## Privacy
 
 **Single purpose:** Reads the student's Canvas calendar feed and sends its
