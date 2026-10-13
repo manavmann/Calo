@@ -1,9 +1,13 @@
-// Fills the local database with sample students, courses and deadlines, then
-// prints a link that signs in as the first student, so the app can be tried
-// without Canvas or Google:
+// Fills the database with sample students, courses and deadlines, then prints
+// a link that signs in as the first student, so the app can be tried without
+// Canvas or Google:
 //   pnpm seed                              one student, five courses
 //   pnpm seed --students 40 --courses 12   more of both
 // Running it again replaces the sample students' deadlines with fresh ones.
+// Sample students are marked is_sample; the dashboard counts them in its
+// totals and says how many there are. Like the other dev scripts it only
+// touches a local database, unless run with --allow-remote-database (as on a
+// deployed server, to give it a demo account).
 import { parseArgs } from "node:util";
 import type { CaloEvent } from "@calo/core";
 import { eq } from "drizzle-orm";
@@ -13,7 +17,9 @@ import { syncedEvents, users } from "../src/schema.ts";
 import { toRow } from "../src/sync.ts";
 import { APP_ORIGIN, assertLocalDatabase } from "./local-database.ts";
 
-assertLocalDatabase();
+if (!process.argv.includes("--allow-remote-database")) {
+  assertLocalDatabase();
+}
 
 // Real SFU computing courses, so the sample calendar reads like a real one.
 const CATALOG: [code: string, title: string][] = [
@@ -75,15 +81,35 @@ const CANVAS_PATHS: Record<CaloEvent["kind"], string> = {
   event: "calendar_events",
 };
 
+// Sample students' email addresses, first.last@example.edu: realistic names,
+// on a domain reserved for examples, so none can be a real student's address.
+const FIRST_NAMES = [
+  "Priya", "Ethan", "Mei", "Arjun", "Sofia", "Daniel", "Hana", "Lucas", "Aisha", "Ryan",
+  "Jasmine", "Kevin", "Simran", "Noah", "Chloe", "Jason", "Leila", "Marcus", "Yuki", "Gurpreet",
+  "Olivia", "Amir", "Grace", "Tyler", "Nadia", "Brandon", "Elena", "Harjot", "Isabel", "Owen",
+];
+const LAST_NAMES = [
+  "Sandhu", "Chen", "Nguyen", "Patel", "Kim", "Wong", "Gill", "Martin", "Singh", "Tremblay",
+  "Li", "Dhaliwal", "Park", "Wilson", "Huang", "Grewal", "Brown", "Tanaka", "Ahmed", "Lam",
+  "Fraser", "Zhang", "Sidhu", "Campbell", "Ho", "Leung", "Thompson", "Rossi", "Bains", "Lee",
+];
+
 const COURSES_PER_STUDENT = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const { values } = parseArgs({
-  options: { students: { type: "string", default: "1" }, courses: { type: "string", default: "5" } },
+  options: {
+    students: { type: "string", default: "1" },
+    courses: { type: "string", default: "5" },
+    "allow-remote-database": { type: "boolean", default: false },
+  },
 });
 const studentCount = Number(values.students);
 const courseCount = Number(values.courses);
-if (!Number.isInteger(studentCount) || studentCount < 1) usage("--students must be a whole number above 0.");
+const maxStudents = 1 + FIRST_NAMES.length * LAST_NAMES.length;
+if (!Number.isInteger(studentCount) || studentCount < 1 || studentCount > maxStudents) {
+  usage(`--students must be a whole number from 1 to ${maxStudents}.`);
+}
 if (!Number.isInteger(courseCount) || courseCount < 1 || courseCount > CATALOG.length) {
   usage(`--courses must be a whole number from 1 to ${CATALOG.length}.`);
 }
@@ -94,11 +120,11 @@ let firstUserId = "";
 let eventCount = 0;
 
 for (let s = 0; s < studentCount; s++) {
-  const email = s === 0 ? "demo@example.edu" : `student-${String(s + 1).padStart(3, "0")}@example.edu`;
+  const email = s === 0 ? "demo@example.edu" : sampleEmail(s - 1);
   const [user] = await db
     .insert(users)
-    .values({ email })
-    .onConflictDoUpdate({ target: users.email, set: { email } })
+    .values({ email, isSample: true })
+    .onConflictDoUpdate({ target: users.email, set: { isSample: true } })
     .returning();
   if (s === 0) firstUserId = user!.id;
 
@@ -159,7 +185,15 @@ function vancouverTime(dayUtcMidnight: number, time: string): Date {
   return new Date(dayUtcMidnight + (hours - offsetHours) * 3600_000 + minutes * 60_000);
 }
 
+// Every first name with the first last name, then with the next, and so on,
+// so each index up to FIRST_NAMES.length * LAST_NAMES.length is a different person.
+function sampleEmail(index: number): string {
+  const first = FIRST_NAMES[index % FIRST_NAMES.length]!;
+  const last = LAST_NAMES[Math.floor(index / FIRST_NAMES.length)]!;
+  return `${first}.${last}@example.edu`.toLowerCase();
+}
+
 function usage(message: string): never {
-  console.error(`${message}\nUsage: pnpm seed [--students N] [--courses N]`);
+  console.error(`${message}\nUsage: pnpm seed [--students N] [--courses N] [--allow-remote-database]`);
   process.exit(1);
 }

@@ -52,8 +52,9 @@ courses and a term of deadlines, and starts the API and the web app. Open the
 sign-in link it prints. Ctrl-C stops everything, Postgres included.
 
 After that, `pnpm dev` starts it again, and `pnpm seed` adds sample data
-(`--students N --courses N` for more). `pnpm stats` prints the totals the
-dashboard shows. Sign in with Google and connecting Google Calendar need an
+(`--students N --courses N` for more). Sample students count in the
+dashboard's totals, and a line under them says how many are samples; `pnpm
+stats` prints the same numbers. Sign in with Google and connecting Google Calendar need an
 OAuth client: see [docs/google-setup.md](docs/google-setup.md).
 
 To try the extension, `pnpm --filter @calo/extension build`, then load

@@ -24,6 +24,11 @@ export const users = pgTable("users", {
    * the local dev scripts until they sign in with Google.
    */
   googleSub: text("google_sub").unique(),
+  /**
+   * Made by `pnpm seed` to show what Calo looks like with a class's worth of
+   * students. Counted in the dashboard's totals, which say how many are samples.
+   */
+  isSample: boolean("is_sample").notNull().default(false),
   // Nothing reads this yet, but a signup time can't be backfilled truthfully later.
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

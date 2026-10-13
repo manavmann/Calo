@@ -15,7 +15,7 @@
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "seed": "node --env-file=.env scripts/seed.ts",
+    "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "stats": "node --env-file=.env scripts/stats.ts",
     "bench:sync": "node --env-file-if-exists=.env scripts/bench-sync.ts"
   },
