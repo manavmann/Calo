@@ -88,6 +88,15 @@ describe("App", () => {
     expect(window.location.pathname).toBe("/");
   });
 
+  it("shows the privacy policy without waiting for a session", async () => {
+    window.history.replaceState(null, "", "/privacy");
+    fakeApi({ "GET /api/me": () => new Promise(() => {}) });
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Privacy policy" })).toBeTruthy();
+    expect(screen.getByText(/never sends Calo your feed URL/)).toBeTruthy();
+    expect(document.title).toBe("Privacy policy · Calo");
+  });
+
   it("says so for a path with no page", async () => {
     window.history.replaceState(null, "", "/nope");
     fakeApi({ "GET /api/me": { json: { id: "u1", email: "student@sfu.ca" } } });

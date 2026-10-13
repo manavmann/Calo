@@ -31,7 +31,10 @@ export function SignIn() {
           Sign in with Google
         </a>
         <p className="mt-4 text-xs text-gray-500">
-          Calo only learns your email address from Google.
+          Calo only learns your email address from Google.{" "}
+          <a href="/privacy" className="underline">
+            Privacy policy
+          </a>
         </p>
       </div>
     </div>

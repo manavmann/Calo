@@ -6,6 +6,7 @@ import { Canvas } from "./pages/Canvas.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
 import { Google } from "./pages/Google.tsx";
 import { Notion } from "./pages/Notion.tsx";
+import { Privacy } from "./pages/Privacy.tsx";
 import { SignIn } from "./pages/SignIn.tsx";
 import { usePath } from "./router.tsx";
 import { PageTitle } from "./ui.tsx";
@@ -32,6 +33,8 @@ export function App() {
       });
   }, []);
 
+  // Public: the Chrome Web Store links here, so it can't wait for a session.
+  if (path === "/privacy") return <Privacy />;
   if (me === undefined) return null;
   if (me === null) return <SignIn />;
 
