@@ -64,6 +64,12 @@ export function Layout({ email, children }: { email: string; children: ReactNode
         </nav>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">{children}</main>
+      <footer className="mx-auto max-w-3xl px-4 pb-8 text-sm text-gray-500">
+        {/* A page load: the policy is a page of its own, outside this layout. */}
+        <a href="/privacy" className="underline">
+          Privacy policy
+        </a>
+      </footer>
     </div>
   );
 }

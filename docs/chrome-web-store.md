@@ -58,4 +58,4 @@ or transferred for purposes unrelated to the single purpose, and not used or
 transferred to determine creditworthiness or for lending.
 
 **Privacy policy URL:**
-<https://github.com/manavmann/Calo/blob/main/docs/privacy.md>
+<https://caloapi-production.up.railway.app/privacy>

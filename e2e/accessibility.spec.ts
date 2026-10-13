@@ -141,6 +141,17 @@ test("Google Calendar", async ({ page }) => {
   await check(page, "google: needs reconnect");
 });
 
+test("privacy policy, signed out and in", async ({ page }) => {
+  await page.goto(`${API}/privacy`);
+  await page.getByRole("heading", { name: "Privacy policy" }).waitFor();
+  await expect(page).toHaveTitle("Privacy policy · Calo");
+  await check(page, "privacy: signed out");
+  await signIn(page);
+  await page.getByRole("link", { name: "Privacy policy" }).click();
+  await page.getByRole("heading", { name: "What the extension sends to Calo" }).waitFor();
+  await check(page, "privacy: signed in");
+});
+
 test("Apple and Notion", async ({ page }) => {
   await signIn(page);
   await page.goto(`${API}/apple`);
