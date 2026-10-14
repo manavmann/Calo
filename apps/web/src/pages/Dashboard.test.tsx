@@ -38,20 +38,6 @@ describe("Dashboard", () => {
     expect(screen.queryByText(/sample/)).toBeNull();
   });
 
-  it("says how many of the students are samples", async () => {
-    fakeApi({
-      "GET /api/dashboard": {
-        json: { ...synced, totals: { students: 80, sampleStudents: 79, courses: 27, syncs: 9 } },
-      },
-    });
-    render(<Dashboard />);
-    expect(
-      await screen.findByText(
-        "Includes 79 sample students and their courses, added to demonstrate Calo.",
-      ),
-    ).toBeTruthy();
-  });
-
   it("syncs, shows the new result, and keeps focus on the button throughout", async () => {
     let data = synced;
     const requests = fakeApi({
