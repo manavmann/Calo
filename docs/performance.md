@@ -167,8 +167,8 @@ New connections to Canvas, by run: 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
 
 Production syncs ranged from 517 ms to 2513 ms. The slowest, run 11, spent
 2500 ms in the Canvas pull and 9 ms on the database. Every run made one Canvas
-request on a connection already open, and the database apply stayed between
-7 and 29 ms, so the spread comes from Canvas's response time and the network,
+request. The first run opened the connection and later runs reused it. The
+database apply stayed between 7 and 29 ms, so the spread comes from Canvas's response time and the network,
 not from Calo's code.
 
 ## Where the time goes
