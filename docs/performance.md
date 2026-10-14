@@ -10,6 +10,9 @@ machine.
 | Production: Railway, US East | 665 ms | 1192 ms | 1 |
 | Local: development laptop | 606 ms | 740 ms | 1 |
 
+An earlier laptop run measured 456 ms, and the higher medians above reflect
+how sync time varies across runs and environments.
+
 The table summarises the two runs below; `--write` replaces only the local
 one's section, so update the table when re-measuring.
 
@@ -167,8 +170,8 @@ New connections to Canvas, by run: 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
 
 Production syncs ranged from 517 ms to 2513 ms. The slowest, run 11, spent
 2500 ms in the Canvas pull and 9 ms on the database. Every run made one Canvas
-request on a connection already open, and the database apply stayed between
-7 and 29 ms, so the spread comes from Canvas's response time and the network,
+request. The first run opened the connection and later runs reused it. The
+database apply stayed between 7 and 29 ms, so the spread comes from Canvas's response time and the network,
 not from Calo's code.
 
 ## Where the time goes

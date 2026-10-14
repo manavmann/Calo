@@ -29,6 +29,13 @@
       "when": 1796938216375,
       "tag": "0003_sample_students",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796944968852,
+      "tag": "0004_remove_sample_flag",
+      "breakpoints": true
     }
   ]
 }

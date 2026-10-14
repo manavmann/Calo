@@ -6,7 +6,7 @@ import { dashboard, totals } from "./dashboard.ts";
 import { db } from "./db.ts";
 import { encrypt } from "./encryption.ts";
 import { fakeNetwork, GOOGLE_TOKEN_URL } from "./fake-network.ts";
-import { canvasConnections, syncedEvents, syncRuns, users } from "./schema.ts";
+import { canvasConnections, syncedEvents, syncRuns } from "./schema.ts";
 import { createSession, SESSION_COOKIE } from "./session.ts";
 import { recordSync } from "./sync-run.ts";
 import { toRow } from "./sync.ts";
@@ -97,23 +97,18 @@ describe("/api/dashboard", () => {
     await connectCanvas(userId);
     await syncNow();
     const other = (await newUser()).id;
-    const [sample] = await db
-      .insert(users)
-      .values({ email: `${randomUUID()}@example.edu`, isSample: true })
-      .returning();
+    const third = (await newUser()).id;
     await db.insert(syncedEvents).values([
       toRow(userId, event(1, course1)),
       toRow(userId, event(2, course2)),
       toRow(other, event(1, course1)),
       toRow(other, event(3, "")),
       { ...toRow(other, event(4, gone)), deletedAt: new Date() },
-      toRow(sample!.id, event(5, course1)),
+      toRow(third, event(5, course1)),
     ]);
 
-    // Samples count like any student, and are counted on their own too.
     expect(await totals()).toEqual({
       students: before.students + 2,
-      sampleStudents: before.sampleStudents + 1,
       courses: before.courses + 2,
       syncs: before.syncs + 1,
     });

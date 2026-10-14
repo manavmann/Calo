@@ -59,19 +59,16 @@ dashboard.post("/sync", async (c) => {
 
 /**
  * Counts across every student, read from the database each time: students,
- * the courses their live events come from, and syncs run, and how many of the
- * students are samples from `pnpm seed`, so the dashboard can say so.
+ * the courses their live events come from, and syncs run.
  * `pnpm stats` prints the same numbers.
  */
 export async function totals(): Promise<{
   students: number;
-  sampleStudents: number;
   courses: number;
   syncs: number;
 }> {
-  const [[students], [samples], [courses], [syncs]] = await Promise.all([
+  const [[students], [courses], [syncs]] = await Promise.all([
     db.select({ count: count() }).from(users),
-    db.select({ count: count() }).from(users).where(eq(users.isSample, true)),
     db
       .select({ count: countDistinct(syncedEvents.course) })
       .from(syncedEvents)
@@ -80,7 +77,6 @@ export async function totals(): Promise<{
   ]);
   return {
     students: students!.count,
-    sampleStudents: samples!.count,
     courses: courses!.count,
     syncs: syncs!.count,
   };

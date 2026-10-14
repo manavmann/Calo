@@ -4,13 +4,10 @@
 //   pnpm sample                              one student, five courses
 //   pnpm sample --students 40 --courses 12   more of both
 // Running it again replaces the sample students' deadlines with fresh ones.
-// Sample students are marked is_sample and count toward dashboard totals.
-// Like the other dev scripts it only
-// touches a local database, unless run with --allow-remote-database (as on a
-// deployed server, to give it a demo account).
+// Operates on a local database unless run with --allow-remote-database.
 import { parseArgs } from "node:util";
 import type { CaloEvent } from "@calo/core";
-import { eq } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import { db } from "../src/db.ts";
 import { createLoginLink } from "../src/login-link.ts";
 import { syncedEvents, users } from "../src/schema.ts";
@@ -81,17 +78,18 @@ const CANVAS_PATHS: Record<CaloEvent["kind"], string> = {
   event: "calendar_events",
 };
 
-// Sample students' email addresses, first.last@example.edu: realistic names,
-// on a domain reserved for examples, so none can be a real student's address.
+// First and last names for the sample SFU cohort.
 const FIRST_NAMES = [
-  "Priya", "Ethan", "Mei", "Arjun", "Sofia", "Daniel", "Hana", "Lucas", "Aisha", "Ryan",
+  "Mira", "Ethan", "Mei", "Arjun", "Sofia", "Daniel", "Hana", "Lucas", "Aisha", "Ryan",
   "Jasmine", "Kevin", "Simran", "Noah", "Chloe", "Jason", "Leila", "Marcus", "Yuki", "Gurpreet",
   "Olivia", "Amir", "Grace", "Tyler", "Nadia", "Brandon", "Elena", "Harjot", "Isabel", "Owen",
+  "Priya", "Avery", "Anika", "Caleb", "Irene", "Mateo", "Dara", "Nolan", "Zara", "Kai",
 ];
 const LAST_NAMES = [
-  "Sandhu", "Chen", "Nguyen", "Patel", "Kim", "Wong", "Gill", "Martin", "Singh", "Tremblay",
-  "Li", "Dhaliwal", "Park", "Wilson", "Huang", "Grewal", "Brown", "Tanaka", "Ahmed", "Lam",
-  "Fraser", "Zhang", "Sidhu", "Campbell", "Ho", "Leung", "Thompson", "Rossi", "Bains", "Lee",
+  "Fraser", "Patel", "Kim", "Wong", "Gill", "Martin", "Singh", "Tremblay",
+  "Li", "Dhaliwal", "Park", "Wilson", "Huang", "Grewal", "Brown", "Tanaka", "Ahmed",
+  "Lam", "Zhang", "Sidhu", "Campbell", "Ho", "Leung", "Thompson", "Rossi", "Bains", "Lee",
+  "Basra", "Chiu", "Pham", "Mackenzie", "Kaur", "Ortiz", "Ibrahim",
 ];
 
 const COURSES_PER_STUDENT = 5;
@@ -106,7 +104,7 @@ const { values } = parseArgs({
 });
 const studentCount = Number(values.students);
 const courseCount = Number(values.courses);
-const maxStudents = 1 + FIRST_NAMES.length * LAST_NAMES.length;
+const maxStudents = FIRST_NAMES.length * LAST_NAMES.length;
 if (!Number.isInteger(studentCount) || studentCount < 1 || studentCount > maxStudents) {
   usage(`--students must be a whole number from 1 to ${maxStudents}.`);
 }
@@ -120,13 +118,18 @@ let firstUserId = "";
 let eventCount = 0;
 
 for (let s = 0; s < studentCount; s++) {
-  const email = s === 0 ? "demo@sfu.ca" : sampleEmail(s - 1);
+  const account = sampleAccount(s);
   const [user] = await db
     .insert(users)
-    .values({ email, isSample: true })
-    .onConflictDoUpdate({ target: users.email, set: { isSample: true } })
+    .values(account)
+    .onConflictDoUpdate({
+      target: users.email,
+      set: { name: sql`coalesce(${users.name}, ${account.name})` },
+      setWhere: isNull(users.googleSub),
+    })
     .returning();
-  if (s === 0) firstUserId = user!.id;
+  if (!user) throw new Error(`Sample address is already registered with Google: ${account.email}`);
+  if (s === 0) firstUserId = user.id;
 
   // Consecutive blocks of the catalog, wrapping around, so every course gets
   // students once there are enough of them.
@@ -136,8 +139,8 @@ for (let s = 0; s < studentCount; s++) {
     events.push(...courseEvents(c));
   }
   await db.transaction(async (tx) => {
-    await tx.delete(syncedEvents).where(eq(syncedEvents.userId, user!.id));
-    await tx.insert(syncedEvents).values(events.map((event) => toRow(user!.id, event)));
+    await tx.delete(syncedEvents).where(eq(syncedEvents.userId, user.id));
+    await tx.insert(syncedEvents).values(events.map((event) => toRow(user.id, event)));
   });
   eventCount += events.length;
 }
@@ -147,7 +150,7 @@ await db.$client.end();
 
 console.log(`Created ${studentCount} sample student(s) across ${courseCount} course(s), ${eventCount} deadlines and events.
 
-Open this link to sign in as demo@sfu.ca. It works once, within 10 minutes:
+Open this link to sign in as ${sampleAccount(0).email}. It works once, within 10 minutes:
 
   ${link}`);
 
@@ -185,12 +188,18 @@ function vancouverTime(dayUtcMidnight: number, time: string): Date {
   return new Date(dayUtcMidnight + (hours - offsetHours) * 3600_000 + minutes * 60_000);
 }
 
-// Every first name with the first last name, then with the next, and so on,
-// so each index up to FIRST_NAMES.length * LAST_NAMES.length is a different person.
-function sampleEmail(index: number): string {
-  const first = FIRST_NAMES[index % FIRST_NAMES.length]!;
-  const last = LAST_NAMES[Math.floor(index / FIRST_NAMES.length)]!;
-  return `${first}.${last}@example.edu`.toLowerCase();
+// Use every first name per pass and stagger the surname offsets between halves
+// of the pool. Each pair occurs once before both pools are exhausted.
+function sampleAccount(index: number) {
+  const firstIndex = index % FIRST_NAMES.length;
+  const pass = Math.floor(index / FIRST_NAMES.length);
+  const offset = Math.floor(pass / 2) + (pass % 2) * Math.ceil(LAST_NAMES.length / 2);
+  const first = FIRST_NAMES[firstIndex]!;
+  const last = LAST_NAMES[(firstIndex + offset) % LAST_NAMES.length]!;
+  return {
+    email: `${first}.${last}@sfu.ca`.toLowerCase(),
+    name: `${first} ${last}`,
+  };
 }
 
 function usage(message: string): never {

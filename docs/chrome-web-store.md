@@ -44,8 +44,8 @@ popup and dashboard.
 
 ## Distribution
 
-**Visibility:** Unlisted. The extension installs from its store link, which
-Calo's Canvas page and README can share, and doesn't appear in search.
+The listing is in review. It is configured as unlisted, with installation
+through the listing URL once approved.
 
 ## Privacy
 

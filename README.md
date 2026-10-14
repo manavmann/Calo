@@ -68,26 +68,23 @@ pnpm coverage    # all of the above, with line coverage per package
 pnpm e2e         # Playwright: the extension against a fake Canvas, and axe
 ```
 
-Measured line coverage is 92% overall (core 99%, API 88%, web 97%). CI
-enforces it with a floor for each package at its measured figure, in
-`vitest.config.ts`, alongside typecheck and the end-to-end tests.
+Measured line coverage is 92.47% overall. CI checks package coverage floors
+in `vitest.config.ts` and runs type checking and end-to-end tests.
 
-Each sync is a single Canvas API request: a 665 ms median on the deployed
-server (Railway, US East) and 606 ms from a development laptop, with about
-9 ms of database work and the rest waiting on Canvas. `pnpm bench:sync`
-measures it; see [docs/performance.md](docs/performance.md).
+The access-token benchmark made one Canvas request per sync, with a median
+of 665 ms in production and 606 ms locally. The production database apply
+took a median of 9 ms. See [the benchmark method](docs/performance.md).
 
 ## Docs
 
 - [Architecture](docs/architecture.md): packages, the data flow from Canvas
   to the database to Google, the ICS feed and Notion, and the scheduler
 - [Security](docs/security.md): the threat model and how secrets are kept
-- [Accessibility](docs/accessibility.md): the WCAG 2.2 AA audit and its fixes
+- [Accessibility](docs/accessibility.md): 20 WCAG 2.2 AA findings across seven categories and their fixes
 - [Performance](docs/performance.md): sync timing and method
 - [Google setup](docs/google-setup.md): the OAuth client for local development
 - [Deploying](docs/deploy.md): Railway, its variables, and Google for a new origin
-- [Chrome Web Store listing](docs/chrome-web-store.md) and the
-  [privacy policy](https://caloapi-production.up.railway.app/privacy)
+- [Privacy policy](https://caloapi-production.up.railway.app/privacy)
 
 ## License
 
