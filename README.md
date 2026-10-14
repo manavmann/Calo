@@ -48,8 +48,8 @@ pnpm demo
 
 `pnpm demo` installs dependencies, starts Postgres in Docker, creates
 `apps/api/.env` with an encryption key if needed, seeds the local database,
-and starts the API and web app. Open the sign-in link it prints. Ctrl-C stops
-the app and Postgres.
+and starts the API and web app. Open the one-time link it prints to sign in
+locally as `mira.fraser@sfu.ca`. Ctrl-C stops the app and Postgres.
 
 Use `pnpm dev` to restart the app and `pnpm stats` to print dashboard totals.
 Set up an [OAuth client](docs/google-setup.md) to sign in with Google or connect
