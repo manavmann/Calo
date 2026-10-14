@@ -4,8 +4,8 @@
 //   pnpm seed                              one student, five courses
 //   pnpm seed --students 40 --courses 12   more of both
 // Running it again replaces the sample students' deadlines with fresh ones.
-// Sample students are marked is_sample; the dashboard counts them in its
-// totals and says how many there are. Like the other dev scripts it only
+// Seeded students are marked is_sample and count toward dashboard totals.
+// Like the other dev scripts it only
 // touches a local database, unless run with --allow-remote-database (as on a
 // deployed server, to give it a demo account).
 import { parseArgs } from "node:util";
@@ -120,7 +120,7 @@ let firstUserId = "";
 let eventCount = 0;
 
 for (let s = 0; s < studentCount; s++) {
-  const email = s === 0 ? "demo@example.edu" : sampleEmail(s - 1);
+  const email = s === 0 ? "demo@sfu.ca" : sampleEmail(s - 1);
   const [user] = await db
     .insert(users)
     .values({ email, isSample: true })
@@ -147,7 +147,7 @@ await db.$client.end();
 
 console.log(`Seeded ${studentCount} student(s) across ${courseCount} course(s), ${eventCount} deadlines and events.
 
-Open this link to sign in as demo@example.edu. It works once, within 10 minutes:
+Open this link to sign in as demo@sfu.ca. It works once, within 10 minutes:
 
   ${link}`);
 

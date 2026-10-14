@@ -39,9 +39,8 @@ and your feed's private URL never leave your browser.
 
 **Store icon:** `apps/extension/icons/128.png`.
 
-**Screenshots** (1280x800): `docs/store/popup-1280x800.png` (the popup,
-paired, with a sample account) and `docs/store/dashboard-1280x800.png` (the
-dashboard of the sample student from `pnpm seed`).
+**Screenshots** (1280×800) are in `docs/store/` and show the paired extension
+popup and dashboard.
 
 ## Distribution
 

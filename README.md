@@ -47,15 +47,13 @@ pnpm demo
 ```
 
 `pnpm demo` installs dependencies, starts Postgres in Docker, creates
-`apps/api/.env` with a new encryption key, adds a sample student with SFU
-courses and a term of deadlines, and starts the API and the web app. Open the
-sign-in link it prints. Ctrl-C stops everything, Postgres included.
+`apps/api/.env` with an encryption key if needed, seeds the local database,
+and starts the API and web app. Open the sign-in link it prints. Ctrl-C stops
+the app and Postgres.
 
-After that, `pnpm dev` starts it again, and `pnpm seed` adds sample data
-(`--students N --courses N` for more). Sample students count in the
-dashboard's totals, and a line under them says how many are samples; `pnpm
-stats` prints the same numbers. Sign in with Google and connecting Google Calendar need an
-OAuth client: see [docs/google-setup.md](docs/google-setup.md).
+Use `pnpm dev` to restart the app and `pnpm stats` to print dashboard totals.
+Set up an [OAuth client](docs/google-setup.md) to sign in with Google or connect
+Google Calendar.
 
 To try the extension, `pnpm --filter @calo/extension build`, then load
 `apps/extension/dist` unpacked from `chrome://extensions` with Developer mode

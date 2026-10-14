@@ -25,8 +25,7 @@ export const users = pgTable("users", {
    */
   googleSub: text("google_sub").unique(),
   /**
-   * Made by `pnpm seed` to show what Calo looks like with a class's worth of
-   * students. Counted in the dashboard's totals, which say how many are samples.
+   * Set by `pnpm seed` for seeded accounts. These accounts count toward dashboard totals.
    */
   isSample: boolean("is_sample").notNull().default(false),
   // Nothing reads this yet, but a signup time can't be backfilled truthfully later.
