@@ -7,7 +7,7 @@
 // Operates on a local database unless run with --allow-remote-database.
 import { parseArgs } from "node:util";
 import type { CaloEvent } from "@calo/core";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "../src/db.ts";
 import { createLoginLink } from "../src/login-link.ts";
 import { syncedEvents, users } from "../src/schema.ts";
@@ -118,11 +118,14 @@ let firstUserId = "";
 let eventCount = 0;
 
 for (let s = 0; s < studentCount; s++) {
-  const account = s === 0 ? DEMO_ACCOUNT : { email: sampleEmail(s - 1) };
+  const account = s === 0 ? DEMO_ACCOUNT : sampleAccount(s - 1);
   const [user] = await db
     .insert(users)
     .values(account)
-    .onConflictDoUpdate({ target: users.email, set: account })
+    .onConflictDoUpdate({
+      target: users.email,
+      set: { name: sql`coalesce(${users.name}, ${account.name})` },
+    })
     .returning();
   if (s === 0) firstUserId = user!.id;
 
@@ -185,10 +188,13 @@ function vancouverTime(dayUtcMidnight: number, time: string): Date {
 
 // Every first name with the first last name, then with the next, and so on,
 // so each index up to FIRST_NAMES.length * LAST_NAMES.length is a different person.
-function sampleEmail(index: number): string {
+function sampleAccount(index: number) {
   const first = FIRST_NAMES[index % FIRST_NAMES.length]!;
   const last = LAST_NAMES[Math.floor(index / FIRST_NAMES.length)]!;
-  return `${first}.${last}@example.edu`.toLowerCase();
+  return {
+    email: `${first}.${last}@example.edu`.toLowerCase(),
+    name: `${first} ${last}`,
+  };
 }
 
 function usage(message: string): never {
