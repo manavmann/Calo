@@ -71,7 +71,7 @@ export interface Dashboard {
   google: { needsReconnect: boolean } | null;
   lastSync: SyncSummary | null;
   eventCount: number;
-  totals: { students: number; sampleStudents: number; courses: number; syncs: number };
+  totals: { students: number; courses: number; syncs: number };
 }
 
 export type CanvasConnection =

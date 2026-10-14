@@ -17,7 +17,7 @@ const synced: Data = {
     error: null,
   },
   eventCount: 14,
-  totals: { students: 3, sampleStudents: 0, courses: 7, syncs: 9 },
+  totals: { students: 3, courses: 7, syncs: 9 },
 };
 
 describe("Dashboard", () => {

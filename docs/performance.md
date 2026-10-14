@@ -10,6 +10,9 @@ machine.
 | Production: Railway, US East | 665 ms | 1192 ms | 1 |
 | Local: development laptop | 606 ms | 740 ms | 1 |
 
+An earlier laptop run measured 456 ms, and the higher medians above reflect
+how sync time varies across runs and environments.
+
 The table summarises the two runs below; `--write` replaces only the local
 one's section, so update the table when re-measuring.
 

@@ -18,16 +18,13 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** Lowercased on write. Kept in step with the Google account on each sign-in. */
   email: text("email").notNull().unique(),
+  name: text("name"),
   /**
    * The Google account's stable id (the ID token's `sub`). Sign-in looks users
    * up by this, since an account's email can change. Null for users made by
    * the local dev scripts until they sign in with Google.
    */
   googleSub: text("google_sub").unique(),
-  /**
-   * Set by `pnpm seed` for seeded accounts. These accounts count toward dashboard totals.
-   */
-  isSample: boolean("is_sample").notNull().default(false),
   // Nothing reads this yet, but a signup time can't be backfilled truthfully later.
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

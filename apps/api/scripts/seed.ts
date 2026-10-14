@@ -4,10 +4,7 @@
 //   pnpm seed                              one student, five courses
 //   pnpm seed --students 40 --courses 12   more of both
 // Running it again replaces the sample students' deadlines with fresh ones.
-// Seeded students are marked is_sample and count toward dashboard totals.
-// Like the other dev scripts it only
-// touches a local database, unless run with --allow-remote-database (as on a
-// deployed server, to give it a demo account).
+// Operates on a local database unless run with --allow-remote-database.
 import { parseArgs } from "node:util";
 import type { CaloEvent } from "@calo/core";
 import { eq } from "drizzle-orm";
@@ -96,6 +93,7 @@ const LAST_NAMES = [
 
 const COURSES_PER_STUDENT = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DEMO_ACCOUNT = { email: "jordan.lee@sfu.ca", name: "Jordan Lee" };
 
 const { values } = parseArgs({
   options: {
@@ -120,11 +118,11 @@ let firstUserId = "";
 let eventCount = 0;
 
 for (let s = 0; s < studentCount; s++) {
-  const email = s === 0 ? "demo@sfu.ca" : sampleEmail(s - 1);
+  const account = s === 0 ? DEMO_ACCOUNT : { email: sampleEmail(s - 1) };
   const [user] = await db
     .insert(users)
-    .values({ email, isSample: true })
-    .onConflictDoUpdate({ target: users.email, set: { isSample: true } })
+    .values(account)
+    .onConflictDoUpdate({ target: users.email, set: account })
     .returning();
   if (s === 0) firstUserId = user!.id;
 
@@ -147,7 +145,7 @@ await db.$client.end();
 
 console.log(`Seeded ${studentCount} student(s) across ${courseCount} course(s), ${eventCount} deadlines and events.
 
-Open this link to sign in as demo@sfu.ca. It works once, within 10 minutes:
+Open this link to sign in as ${DEMO_ACCOUNT.email}. It works once, within 10 minutes:
 
   ${link}`);
 
